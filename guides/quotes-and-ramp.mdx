@@ -1,123 +1,175 @@
 ---
 title: "Quotes and ramp"
-description: "Fiat on-ramp and off-ramp with firm quotes, live rates, buys, sells, and cancel."
+description: "Fiat on-ramp and off-ramp with signed firm quotes, buys, sells, and cancel."
 ---
 
-The **ramp API** converts between fiat and crypto in two steps: price with **`POST /v2/quotes`** (or skim **`GET /v2/rates`**), then execute with **`POST /v2/buys`** or **`POST /v2/sells`**. All merchant calls use `https://api.morapay.io` with signed headers ([Authentication](/getting-started/authentication)); sign the path exactly as sent, e.g. `/v2/rates?direction=buy&pay_currency=GHS&receive_currency=USDC&rail=mobile_money`.
-
-<Tip>
-  **GHS buy** quotes require at least **50.00 GHS** in `pay.amount`. Use decimal strings for every money field — see the the **API reference** tab.
-</Tip>
+Quote with **`POST /v2/quotes`**, then execute with **`POST /v2/buys`** or **`POST /v2/sells`**. Base URL: `https://api.morapay.io`.
 
 ## Typical flow
 
-1. `POST /v2/quotes` — firm quote (`direction`, `pay`, `receive_currency`, `rail`, optional `country`).
-2. `POST /v2/buys` or `POST /v2/sells` — pass `quote_id` from the quote; add payout destination fields per direction.
-3. `GET /v2/buys/{id}` or `GET /v2/sells/{id}` — poll status.
-4. `POST /v2/buys/{id}/cancel` or `POST /v2/sells/{id}/cancel` — cancel while still pending.
+1. `POST /v2/quotes`: signed. Returns `quote_id`, valid 5 minutes, usable once.
+2. `POST /v2/buys` or `POST /v2/sells`: signed, `Idempotency-Key` required. Pass `quote_id`.
+3. `GET /v2/buys/{reference}` or `GET /v2/sells/{reference}`: status, or use [webhooks](#webhooks).
+4. `POST /v2/buys/{reference}/cancel` or `POST /v2/sells/{reference}/cancel`: while unpaid.
 
-`Idempotency-Key` is **required** on buy and sell creates. Reuse the same key only when retrying the identical body.
+## Requirements
 
-## Create a buy quote
+- **Signed quotes.** `POST /v2/quotes` must carry `Morapay-Key`, `Morapay-Timestamp` and `Morapay-Signature` ([Signing requests](/getting-started/authentication#signing-requests)). Unsigned calls get `401` `auth.unauthorized` "Sign this request with your API key." The quote belongs to your business; another business's buy or sell cannot use it (`403` `auth.forbidden`).
+- **LIVE verification.** LIVE buys and sells need at least one business owner with completed identity verification (KYC). KYB is optional and raises limits. Otherwise: `403` [`account.verification_required`](/errors/codes/account-verification-required).
+- **Rails.** `rail` is `momo` (GHS mobile money) or `bank` (GHS or NGN bank). `country` is `GH` or `NG`.
+
+## Limits
+
+| Direction | Corridor | Min | Max |
+|-----------|----------|-----|-----|
+| Buy | GHS, mobile money | 50 GHS | 2,900 GHS |
+| Buy | NGN | 3,000 NGN | 5,000,000 NGN |
+| Sell | USDC → GHS / NGN | 4 USDC | 7,000 USDC |
+
+Fees are included in the quoted `receive.amount`; there is no separate fee line.
+
+## Choosing the delivery chain
+
+Set `network_asset` on the quote as `<CHAIN>_<TOKEN>`. The quoted chain is the chain the buy delivers to (or the sell takes the deposit on). Omitted: `BASE_USDC`.
+
+| `network_asset` | Network |
+|-----------------|---------|
+| `BASE_USDC` (default) | Base |
+| `ETHEREUM_USDC` | Ethereum |
+| `ARBITRUM_USDC` | Arbitrum |
+| `OPTIMISM_USDC` | Optimism |
+| `POLYGON_USDC` | Polygon |
+| `BNB_USDC` (`BSC_USDC` accepted) | BNB Smart Chain |
+| `AVALANCHE_USDC` | Avalanche |
+| `CELO_USDC` | Celo |
+| `SOLANA_USDC` | Solana |
+| `STELLAR_USDC` | Stellar |
+| `TRON_USDT` | Tron |
+| `BITCOIN_BTC` | Bitcoin |
+
+Other chain codes: `CRONOS`, `MONAD`, `FANTOM`, `ZKSYNC`, `SCROLL`, `LINEA`, `BLAST`, `SUI`. The token must be offered on that chain for the direction. USDC on Tron is not supported. Unknown or reversed values (`USDC_BASE`) get `400` [`money.unsupported_asset`](/errors/codes/money-unsupported-asset). `destination_wallet` must be an address on the quoted chain.
+
+## Create a quote
 
 <CodeGroup>
 
 ```bash cURL
-TIMESTAMP=$(date +%s)
-BODY='{"direction":"buy","pay":{"amount":"100.00","currency":"GHS"},"receive_currency":"USDC","rail":"mobile_money","country":"GH"}'
-# Set SIGNATURE = v1 HMAC per authentication guide for POST /v2/quotes
+BODY='{"direction":"buy","pay":{"currency":"GHS","amount":"100.00"},"receive_currency":"USDC","rail":"momo","country":"GH","network_asset":"SOLANA_USDC"}'
+# morapay_sign: see Authentication > Signing requests
+eval "$(morapay_sign POST /v2/quotes "$BODY")"
 curl -s -X POST "https://api.morapay.io/v2/quotes" \
   -H "Content-Type: application/json" \
-  -H "Morapay-Key: pk_test_example" \
-  -H "Morapay-Timestamp: $TIMESTAMP" \
-  -H "Morapay-Signature: v1=$SIGNATURE" \
+  -H "Morapay-Key: $MORAPAY_PUBLIC_KEY" \
+  -H "Morapay-Timestamp: $TS" \
+  -H "Morapay-Signature: $SIG" \
   -d "$BODY"
 ```
 
 ```javascript Node.js
-import { createHash, createHmac } from "node:crypto";
-
-const BASE = "https://api.morapay.io";
-const pk = "pk_test_example";
-const sk = "sk_test_example";
-
-function sign(method, path, body = "") {
-  const ts = String(Math.floor(Date.now() / 1000));
-  const bodyHash = createHash("sha256").update(body, "utf8").digest("hex");
-  const payload = `${ts}.${method}.${path}.${bodyHash}`;
-  const key = createHash("sha256").update(sk, "utf8").digest();
-  const sig = createHmac("sha256", key).update(payload, "utf8").digest("hex");
-  return { ts, sig, headers: { "Morapay-Key": pk, "Morapay-Timestamp": ts, "Morapay-Signature": `v1=${sig}` } };
-}
-
-const body = JSON.stringify({
+// signedFetch: see Authentication > Signing requests
+const quote = await signedFetch("POST", "/v2/quotes", {
   direction: "buy",
-  pay: { amount: "100.00", currency: "GHS" },
+  pay: { currency: "GHS", amount: "100.00" },
   receive_currency: "USDC",
-  rail: "mobile_money",
+  rail: "momo",
   country: "GH",
+  network_asset: "SOLANA_USDC",
+}).then((r) => r.json());
+```
+
+```typescript SDK
+const quote = await morapay.quotes.create({
+  direction: "buy",
+  pay: { currency: "GHS", amount: "100.00" },
+  receiveCurrency: "USDC",
+  rail: "momo",
+  country: "GH",
+  networkAsset: "SOLANA_USDC",
 });
-const { headers } = sign("POST", "/v2/quotes", body);
-const quote = await fetch(`${BASE}/v2/quotes`, { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body }).then((r) => r.json());
 ```
 
 </CodeGroup>
 
-<ResponseExample>
-
-```json Quote response
+```json 200 OK
 {
   "data": {
-    "id": "qte_01hxyz",
+    "quote_id": "0b7f3c52-6a1e-4f7e-9d35-2c1f4a8e9b10",
+    "expires_at": "2026-11-29T12:05:00.000Z",
+    "provider": "quidax",
     "direction": "buy",
-    "status": "open",
-    "pay": { "amount": "100.00", "currency": "GHS" },
-    "receive": { "amount": "6.42", "currency": "USDC" }
+    "pay": { "currency": "GHS", "amount": "100.00" },
+    "receive": { "currency": "USDC", "amount": "7.486200" },
+    "rate": "0.074862"
   },
-  "meta": { "request_id": "req_1731810000000_a" }
+  "meta": { "request_id": "req_0aca3843cbd74168a7741e5f" }
 }
 ```
-
-</ResponseExample>
 
 ## Start a buy
 
+`destination_wallet` is required. For GHS mobile money send `payment_method: "mobile_money"`, `phone_number` (E.164) and `network_provider` (e.g. `MTN`).
+
 <CodeGroup>
 
-```bash cURL
-curl -s -X POST "https://api.morapay.io/v2/buys" \
-  -H "Content-Type: application/json" \
-  -H "Idempotency-Key: buy_2026-11-17_7f3a" \
-  -H "Morapay-Key: pk_test_example" \
-  -H "Morapay-Timestamp: $TIMESTAMP" \
-  -H "Morapay-Signature: v1=$SIGNATURE" \
-  -d '{"quote_id":"qte_01hxyz","destination_wallet":"0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb0","payment_method":"mobile_money","phone_number":"+233201234567"}'
+```javascript Node.js
+const buy = await signedFetch(
+  "POST",
+  "/v2/buys",
+  {
+    quote_id: quote.data.quote_id,
+    destination_wallet: "<Solana address>",
+    payment_method: "mobile_money",
+    phone_number: "+233201234567",
+    network_provider: "MTN",
+  },
+  { "Idempotency-Key": "order_8842_buy" }
+).then((r) => r.json());
 ```
 
-```javascript Node.js
-const buyBody = JSON.stringify({
-  quote_id: quote.data.id,
-  destination_wallet: "0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb0",
-  payment_method: "mobile_money",
-  phone_number: "+233201234567",
-});
-const buyHeaders = sign("POST", "/v2/buys", buyBody).headers;
-await fetch(`${BASE}/v2/buys`, {
-  method: "POST",
-  headers: { ...buyHeaders, "Content-Type": "application/json", "Idempotency-Key": "buy_2026-11-17_7f3a" },
-  body: buyBody,
-});
+```typescript SDK
+const buy = await morapay.buys.create(
+  {
+    quoteId: quote.quoteId,
+    destinationWallet: "<Solana address>",
+    paymentMethod: "mobile_money",
+    phoneNumber: "+233201234567",
+    networkProvider: "MTN",
+  },
+  { idempotencyKey: "order_8842_buy" },
+);
 ```
 
 </CodeGroup>
 
-## Live rates (no quote id)
-
-```bash
-curl -s "https://api.morapay.io/v2/rates?direction=buy&pay_currency=GHS&receive_currency=USDC&rail=mobile_money&country=GH" \
-  -H "Morapay-Key: pk_test_example" \
-  -H "Morapay-Timestamp: $TIMESTAMP" \
-  -H "Morapay-Signature: v1=$SIGNATURE"
+```json 201 Created
+{
+  "data": {
+    "id": "c1d2e3f4-0000-4000-8000-000000000001",
+    "reference": "mr_8842",
+    "provider": "quidax",
+    "direction": "buy",
+    "status": "pending",
+    "pay": { "currency": "GHS", "amount": "100.00" },
+    "receive": { "currency": "USDC", "amount": "7.486200" }
+  },
+  "meta": { "request_id": "req_1" }
+}
 ```
 
-Sign the full query path above. Field definitions: the **API reference** tab.
+`status`: `pending`, `succeeded`, `failed` or `unknown`. Read and cancel with `reference`.
+
+## Start a sell
+
+Quote with `direction: "sell"`, `pay` in crypto (e.g. `{"currency":"USDC","amount":"25"}`) and `receive_currency` `GHS` or `NGN`. Then `POST /v2/sells` with `quote_id` and the payout account: `bank_code` + `account_number`, or `phone_number` + `network_provider` for mobile money.
+
+## Prices without an account
+
+`GET /v2/rates` is public (no signature) for browsing prices. Same query fields as a quote: `direction`, `pay_currency`, `receive_currency`, `rail`, optional `country` and `network_asset`. It is not a firm quote and cannot be used for an order.
+
+```bash
+curl -s "https://api.morapay.io/v2/rates?direction=buy&pay_currency=GHS&receive_currency=USDC&rail=momo&country=GH"
+```
+
+## Webhooks
+
+LIVE ramp orders send `ramp.created` and `ramp.status_updated` ([Webhooks](/developer-tools/webhooks)). `data` carries payment instructions (`payment`) and, for sells, the deposit address (`deposit`).

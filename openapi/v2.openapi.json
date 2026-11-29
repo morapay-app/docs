@@ -78,6 +78,37 @@
         ],
         "description": "Normative precision and maximums for v2 money. BTC amounts are integer satoshis. USDC and USDT use 6 decimal places."
       },
+      "BridgeMovement": {
+        "additionalProperties": false,
+        "description": "Normalized bridge movement. Executable transaction data, secrets, and redirect tokens are not included.",
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "succeeded",
+              "failed",
+              "unknown"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "amount"
+        ],
+        "title": "BridgeMovement",
+        "type": "object"
+      },
       "CountryCode": {
         "description": "ISO 3166-1 alpha-2 country code. Case-insensitive; normalized to uppercase.",
         "maxLength": 2,
@@ -132,6 +163,11 @@
       },
       "ErrorCatalog": {
         "const": [
+          {
+            "code": "account.verification_required",
+            "message": "Verify your business to use ramps.",
+            "status": 403
+          },
           {
             "code": "api.internal_error",
             "message": "Something went wrong. Try again shortly.",
@@ -233,6 +269,7 @@
       "ErrorCode": {
         "description": "Stable machine code. See ErrorCatalog for the HTTP status and safe message.",
         "enum": [
+          "account.verification_required",
           "api.internal_error",
           "api.rate_limited",
           "api.service_unavailable",
@@ -412,89 +449,6 @@
         "pattern": "^[+0-9()\\s.-]+$",
         "type": "string"
       },
-      "ProviderMovement": {
-        "additionalProperties": false,
-        "description": "Normalized bridge movement. Executable transaction data, secrets, and redirect tokens are not included.",
-        "properties": {
-          "amount": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Money"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "provider_id": {
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-            "type": "string"
-          },
-          "provider_ref": {
-            "anyOf": [
-              {
-                "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "status": {
-            "enum": [
-              "pending",
-              "succeeded",
-              "failed",
-              "unknown"
-            ],
-            "type": "string"
-          }
-        },
-        "required": [
-          "provider_id",
-          "provider_ref",
-          "status",
-          "amount"
-        ],
-        "title": "ProviderMovement",
-        "type": "object"
-      },
-      "ProviderQuote": {
-        "additionalProperties": false,
-        "description": "Normalized swap or bridge quote. Executable transaction data and provider payloads are not included.",
-        "properties": {
-          "pay": {
-            "$ref": "#/components/schemas/Money"
-          },
-          "provider_id": {
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-            "type": "string"
-          },
-          "provider_ref": {
-            "anyOf": [
-              {
-                "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "receive": {
-            "$ref": "#/components/schemas/Money"
-          }
-        },
-        "required": [
-          "provider_id",
-          "pay",
-          "receive",
-          "provider_ref"
-        ],
-        "title": "ProviderQuote",
-        "type": "object"
-      },
       "ResponseMeta": {
         "additionalProperties": false,
         "description": "Present on every v2 response.",
@@ -531,25 +485,23 @@
         ],
         "type": "object"
       },
-      "CheckoutSessionStatus": {
-        "description": "Checkout session lifecycle status. EXPIRED is not written automatically on v2 sessions; treat a past expires_at as expired when polling.",
-        "enum": [
-          "OPEN",
-          "AWAITING_PAYMENT",
-          "COMPLETED",
-          "CANCELLED",
-          "EXPIRED"
+      "SwapQuote": {
+        "additionalProperties": false,
+        "description": "Normalized swap or bridge quote. Executable transaction data and partner payloads are not included.",
+        "properties": {
+          "pay": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "receive": {
+            "$ref": "#/components/schemas/Money"
+          }
+        },
+        "required": [
+          "pay",
+          "receive"
         ],
-        "type": "string"
-      },
-      "CheckoutPaymentStatus": {
-        "description": "Provider payment state returned by pay and confirm.",
-        "enum": [
-          "pending",
-          "succeeded",
-          "failed"
-        ],
-        "type": "string"
+        "title": "SwapQuote",
+        "type": "object"
       }
     }
   },
@@ -620,7 +572,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -787,7 +739,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -1043,7 +995,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -1333,7 +1285,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -1586,7 +1538,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -1854,7 +1806,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -2097,7 +2049,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -2336,7 +2288,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -2481,13 +2433,6 @@
                   "pay": {
                     "$ref": "#/components/schemas/Money"
                   },
-                  "rail": {
-                    "enum": [
-                      "aggregator",
-                      "cctp"
-                    ],
-                    "type": "string"
-                  },
                   "receive_currency": {
                     "description": "Asset code. Any ASCII case is accepted and normalized to uppercase.",
                     "maxLength": 8,
@@ -2534,7 +2479,6 @@
                 "required": [
                   "pay",
                   "receive_currency",
-                  "rail",
                   "from",
                   "to"
                 ],
@@ -2552,7 +2496,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/ProviderMovement"
+                      "$ref": "#/components/schemas/BridgeMovement"
                     },
                     "meta": {
                       "$ref": "#/components/schemas/ResponseMeta"
@@ -2596,7 +2540,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -2748,18 +2692,6 @@
                 "USDT"
               ]
             }
-          },
-          {
-            "in": "query",
-            "name": "rail",
-            "required": true,
-            "schema": {
-              "enum": [
-                "aggregator",
-                "cctp"
-              ],
-              "type": "string"
-            }
           }
         ],
         "responses": {
@@ -2770,7 +2702,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/ProviderMovement"
+                      "$ref": "#/components/schemas/BridgeMovement"
                     },
                     "meta": {
                       "$ref": "#/components/schemas/ResponseMeta"
@@ -2814,7 +2746,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -2995,10 +2927,6 @@
                         "pay": {
                           "$ref": "#/components/schemas/Money"
                         },
-                        "provider": {
-                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-                          "type": "string"
-                        },
                         "receive": {
                           "$ref": "#/components/schemas/Money"
                         },
@@ -3020,7 +2948,6 @@
                       "required": [
                         "id",
                         "reference",
-                        "provider",
                         "direction",
                         "status",
                         "pay",
@@ -3070,7 +2997,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -3209,10 +3136,6 @@
                         "pay": {
                           "$ref": "#/components/schemas/Money"
                         },
-                        "provider": {
-                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-                          "type": "string"
-                        },
                         "receive": {
                           "$ref": "#/components/schemas/Money"
                         },
@@ -3234,7 +3157,6 @@
                       "required": [
                         "id",
                         "reference",
-                        "provider",
                         "direction",
                         "status",
                         "pay",
@@ -3284,7 +3206,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -3481,7 +3403,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -3611,7 +3533,7 @@
                     "$ref": "#/components/schemas/CountryCode"
                   },
                   "expires_in_seconds": {
-                    "maximum": 7200,
+                    "maximum": 86400,
                     "minimum": 60,
                     "type": "integer"
                   },
@@ -3694,7 +3616,7 @@
                           "type": "string"
                         },
                         "status": {
-                          "$ref": "#/components/schemas/CheckoutSessionStatus"
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -3751,7 +3673,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -3919,7 +3841,7 @@
                           "type": "string"
                         },
                         "status": {
-                          "$ref": "#/components/schemas/CheckoutSessionStatus"
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -3975,7 +3897,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -4114,7 +4036,7 @@
                           "type": "string"
                         },
                         "status": {
-                          "$ref": "#/components/schemas/CheckoutSessionStatus"
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -4165,7 +4087,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -4323,7 +4245,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -4490,7 +4412,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -4669,7 +4591,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -4827,7 +4749,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -5006,7 +4928,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -5185,7 +5107,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -5373,7 +5295,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -5540,7 +5462,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -5710,7 +5632,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -5878,7 +5800,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -6055,7 +5977,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -6247,7 +6169,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -6389,18 +6311,6 @@
                   "fiat_code": {
                     "pattern": "^[A-Za-z]{3}$",
                     "type": "string"
-                  },
-                  "provider": {
-                    "enum": [
-                      "didit",
-                      "pollar",
-                      "blindpay"
-                    ],
-                    "type": "string"
-                  },
-                  "provider_option_id": {
-                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
-                    "type": "string"
                   }
                 },
                 "required": [
@@ -6422,20 +6332,6 @@
                     "data": {
                       "additionalProperties": false,
                       "properties": {
-                        "provider_id": {
-                          "enum": [
-                            "didit",
-                            "pollar",
-                            "blindpay"
-                          ],
-                          "type": "string"
-                        },
-                        "provider_ref": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
                         "redirect_url": {
                           "type": [
                             "string",
@@ -6454,8 +6350,6 @@
                         }
                       },
                       "required": [
-                        "provider_id",
-                        "provider_ref",
                         "status",
                         "redirect_url"
                       ],
@@ -6503,7 +6397,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -6642,18 +6536,6 @@
                   "fiat_code": {
                     "pattern": "^[A-Za-z]{3}$",
                     "type": "string"
-                  },
-                  "provider": {
-                    "enum": [
-                      "didit",
-                      "pollar",
-                      "blindpay"
-                    ],
-                    "type": "string"
-                  },
-                  "provider_option_id": {
-                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
-                    "type": "string"
                   }
                 },
                 "type": "object"
@@ -6672,20 +6554,6 @@
                     "data": {
                       "additionalProperties": false,
                       "properties": {
-                        "provider_id": {
-                          "enum": [
-                            "didit",
-                            "pollar",
-                            "blindpay"
-                          ],
-                          "type": "string"
-                        },
-                        "provider_ref": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
                         "redirect_url": {
                           "type": [
                             "string",
@@ -6704,8 +6572,6 @@
                         }
                       },
                       "required": [
-                        "provider_id",
-                        "provider_ref",
                         "status",
                         "redirect_url"
                       ],
@@ -6753,7 +6619,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -6867,19 +6733,6 @@
           },
           {
             "in": "query",
-            "name": "provider",
-            "required": false,
-            "schema": {
-              "enum": [
-                "didit",
-                "pollar",
-                "blindpay"
-              ],
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
             "name": "fiat_code",
             "required": false,
             "schema": {
@@ -6907,20 +6760,6 @@
                     "data": {
                       "additionalProperties": false,
                       "properties": {
-                        "provider_id": {
-                          "enum": [
-                            "didit",
-                            "pollar",
-                            "blindpay"
-                          ],
-                          "type": "string"
-                        },
-                        "provider_ref": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
                         "redirect_url": {
                           "type": [
                             "string",
@@ -6939,8 +6778,6 @@
                         }
                       },
                       "required": [
-                        "provider_id",
-                        "provider_ref",
                         "status",
                         "redirect_url"
                       ],
@@ -6988,7 +6825,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -7187,12 +7024,19 @@
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                                 "type": "string"
                               },
+                              "checkout_url": {
+                                "format": "uri",
+                                "type": "string"
+                              },
                               "created_at": {
                                 "format": "date-time",
                                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                                 "type": "string"
                               },
                               "currency": {
+                                "type": "string"
+                              },
+                              "description": {
                                 "type": "string"
                               },
                               "gas_sponsorship_enabled": {
@@ -7209,8 +7053,88 @@
                               "is_one_time": {
                                 "type": "boolean"
                               },
+                              "paid_at": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "paid_by_transaction_id": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "paid_by_wallet_address": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "product": {
+                                "properties": {
+                                  "id": {
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ],
+                                "type": "object"
+                              },
+                              "product_id": {
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "type": "string"
+                              },
                               "public_code": {
                                 "type": "string"
+                              },
+                              "redirect_url": {
+                                "format": "uri",
+                                "type": "string"
+                              },
+                              "settlement_token": {
+                                "properties": {
+                                  "chain_id": {
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "type": "integer"
+                                  },
+                                  "symbol": {
+                                    "maxLength": 16,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "token_address": {
+                                    "anyOf": [
+                                      {
+                                        "pattern": "^0x[a-fA-F0-9]{40}$",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "symbol",
+                                  "chain_id"
+                                ],
+                                "type": "object"
                               },
                               "slug": {
                                 "type": "string"
@@ -7252,8 +7176,12 @@
                               "is_active",
                               "is_one_time",
                               "gas_sponsorship_enabled",
+                              "paid_at",
+                              "paid_by_transaction_id",
+                              "paid_by_wallet_address",
                               "views",
-                              "usage_count"
+                              "usage_count",
+                              "checkout_url"
                             ],
                             "type": "object"
                           },
@@ -7326,7 +7254,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -7446,8 +7374,11 @@
                   "amount": {
                     "anyOf": [
                       {
-                        "exclusiveMinimum": 0,
-                        "type": "number"
+                        "description": "Plain positive decimal (string or number). No sign, exponent, hex or spaces.",
+                        "type": [
+                          "string",
+                          "number"
+                        ]
                       },
                       {
                         "type": "null"
@@ -7589,12 +7520,19 @@
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                           "type": "string"
                         },
+                        "checkout_url": {
+                          "format": "uri",
+                          "type": "string"
+                        },
                         "created_at": {
                           "format": "date-time",
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                           "type": "string"
                         },
                         "currency": {
+                          "type": "string"
+                        },
+                        "description": {
                           "type": "string"
                         },
                         "gas_sponsorship_enabled": {
@@ -7611,8 +7549,88 @@
                         "is_one_time": {
                           "type": "boolean"
                         },
+                        "paid_at": {
+                          "anyOf": [
+                            {
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "paid_by_transaction_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "paid_by_wallet_address": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "product": {
+                          "properties": {
+                            "id": {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "type": "object"
+                        },
+                        "product_id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        },
                         "public_code": {
                           "type": "string"
+                        },
+                        "redirect_url": {
+                          "format": "uri",
+                          "type": "string"
+                        },
+                        "settlement_token": {
+                          "properties": {
+                            "chain_id": {
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991,
+                              "type": "integer"
+                            },
+                            "symbol": {
+                              "maxLength": 16,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "token_address": {
+                              "anyOf": [
+                                {
+                                  "pattern": "^0x[a-fA-F0-9]{40}$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "symbol",
+                            "chain_id"
+                          ],
+                          "type": "object"
                         },
                         "slug": {
                           "type": "string"
@@ -7654,8 +7672,12 @@
                         "is_active",
                         "is_one_time",
                         "gas_sponsorship_enabled",
+                        "paid_at",
+                        "paid_by_transaction_id",
+                        "paid_by_wallet_address",
                         "views",
-                        "usage_count"
+                        "usage_count",
+                        "checkout_url"
                       ],
                       "type": "object"
                     },
@@ -7701,7 +7723,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -7843,12 +7865,19 @@
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                           "type": "string"
                         },
+                        "checkout_url": {
+                          "format": "uri",
+                          "type": "string"
+                        },
                         "created_at": {
                           "format": "date-time",
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                           "type": "string"
                         },
                         "currency": {
+                          "type": "string"
+                        },
+                        "description": {
                           "type": "string"
                         },
                         "gas_sponsorship_enabled": {
@@ -7865,8 +7894,88 @@
                         "is_one_time": {
                           "type": "boolean"
                         },
+                        "paid_at": {
+                          "anyOf": [
+                            {
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "paid_by_transaction_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "paid_by_wallet_address": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "product": {
+                          "properties": {
+                            "id": {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "type": "object"
+                        },
+                        "product_id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        },
                         "public_code": {
                           "type": "string"
+                        },
+                        "redirect_url": {
+                          "format": "uri",
+                          "type": "string"
+                        },
+                        "settlement_token": {
+                          "properties": {
+                            "chain_id": {
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991,
+                              "type": "integer"
+                            },
+                            "symbol": {
+                              "maxLength": 16,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "token_address": {
+                              "anyOf": [
+                                {
+                                  "pattern": "^0x[a-fA-F0-9]{40}$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "symbol",
+                            "chain_id"
+                          ],
+                          "type": "object"
                         },
                         "slug": {
                           "type": "string"
@@ -7908,8 +8017,12 @@
                         "is_active",
                         "is_one_time",
                         "gas_sponsorship_enabled",
+                        "paid_at",
+                        "paid_by_transaction_id",
+                        "paid_by_wallet_address",
                         "views",
-                        "usage_count"
+                        "usage_count",
+                        "checkout_url"
                       ],
                       "type": "object"
                     },
@@ -7955,7 +8068,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -8085,8 +8198,11 @@
                   "amount": {
                     "anyOf": [
                       {
-                        "exclusiveMinimum": 0,
-                        "type": "number"
+                        "description": "Plain positive decimal (string or number). No sign, exponent, hex or spaces.",
+                        "type": [
+                          "string",
+                          "number"
+                        ]
                       },
                       {
                         "type": "null"
@@ -8225,12 +8341,19 @@
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                           "type": "string"
                         },
+                        "checkout_url": {
+                          "format": "uri",
+                          "type": "string"
+                        },
                         "created_at": {
                           "format": "date-time",
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                           "type": "string"
                         },
                         "currency": {
+                          "type": "string"
+                        },
+                        "description": {
                           "type": "string"
                         },
                         "gas_sponsorship_enabled": {
@@ -8247,8 +8370,88 @@
                         "is_one_time": {
                           "type": "boolean"
                         },
+                        "paid_at": {
+                          "anyOf": [
+                            {
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "paid_by_transaction_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "paid_by_wallet_address": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "product": {
+                          "properties": {
+                            "id": {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "type": "object"
+                        },
+                        "product_id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        },
                         "public_code": {
                           "type": "string"
+                        },
+                        "redirect_url": {
+                          "format": "uri",
+                          "type": "string"
+                        },
+                        "settlement_token": {
+                          "properties": {
+                            "chain_id": {
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991,
+                              "type": "integer"
+                            },
+                            "symbol": {
+                              "maxLength": 16,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "token_address": {
+                              "anyOf": [
+                                {
+                                  "pattern": "^0x[a-fA-F0-9]{40}$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "symbol",
+                            "chain_id"
+                          ],
+                          "type": "object"
                         },
                         "slug": {
                           "type": "string"
@@ -8290,8 +8493,12 @@
                         "is_active",
                         "is_one_time",
                         "gas_sponsorship_enabled",
+                        "paid_at",
+                        "paid_by_transaction_id",
+                        "paid_by_wallet_address",
                         "views",
-                        "usage_count"
+                        "usage_count",
+                        "checkout_url"
                       ],
                       "type": "object"
                     },
@@ -8337,7 +8544,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -8495,7 +8702,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -8644,10 +8851,7 @@
                     "type": "string"
                   }
                 },
-                "type": "object",
-                "required": [
-                  "session_secret"
-                ]
+                "type": "object"
               }
             }
           },
@@ -8668,15 +8872,6 @@
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                           "type": "string"
                         },
-                        "provider": {
-                          "type": "string"
-                        },
-                        "provider_ref": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
                         "redirect_url": {
                           "anyOf": [
                             {
@@ -8694,15 +8889,13 @@
                           "type": "string"
                         },
                         "status": {
-                          "$ref": "#/components/schemas/CheckoutPaymentStatus"
+                          "type": "string"
                         }
                       },
                       "required": [
                         "payment_id",
                         "session_id",
-                        "provider",
-                        "status",
-                        "provider_ref"
+                        "status"
                       ],
                       "type": "object"
                     },
@@ -8748,7 +8941,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -8948,7 +9141,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -9191,7 +9384,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -9399,7 +9592,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -9616,7 +9809,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -9774,7 +9967,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -9941,7 +10134,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -10111,7 +10304,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -10288,7 +10481,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -10517,7 +10710,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -10652,7 +10845,7 @@
                     "$ref": "#/components/schemas/CountryCode"
                   },
                   "expires_in_seconds": {
-                    "maximum": 7200,
+                    "maximum": 86400,
                     "minimum": 60,
                     "type": "integer"
                   },
@@ -10766,7 +10959,7 @@
                           "type": "string"
                         },
                         "status": {
-                          "$ref": "#/components/schemas/CheckoutSessionStatus"
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -10816,7 +11009,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -10984,7 +11177,7 @@
                           "type": "string"
                         },
                         "status": {
-                          "$ref": "#/components/schemas/CheckoutSessionStatus"
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -11040,7 +11233,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -11194,8 +11387,7 @@
                   }
                 },
                 "required": [
-                  "method",
-                  "session_secret"
+                  "method"
                 ],
                 "type": "object"
               }
@@ -11218,15 +11410,6 @@
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                           "type": "string"
                         },
-                        "provider": {
-                          "type": "string"
-                        },
-                        "provider_ref": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
                         "redirect_url": {
                           "anyOf": [
                             {
@@ -11244,15 +11427,13 @@
                           "type": "string"
                         },
                         "status": {
-                          "$ref": "#/components/schemas/CheckoutPaymentStatus"
+                          "type": "string"
                         }
                       },
                       "required": [
                         "payment_id",
                         "session_id",
-                        "provider",
-                        "status",
-                        "provider_ref"
+                        "status"
                       ],
                       "type": "object"
                     },
@@ -11298,7 +11479,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -11391,7 +11572,7 @@
             "description": "api.service_unavailable"
           }
         },
-        "summary": "Start checkout payment via the provider router",
+        "summary": "Start checkout payment",
         "tags": [
           "public"
         ]
@@ -11547,7 +11728,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -11731,7 +11912,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -11849,9 +12030,11 @@
                 "additionalProperties": false,
                 "properties": {
                   "amount_usd": {
-                    "exclusiveMinimum": 0,
-                    "maximum": 1000000,
-                    "type": "number"
+                    "description": "Plain positive decimal (string or number). No sign, exponent, hex or spaces.",
+                    "type": [
+                      "string",
+                      "number"
+                    ]
                   },
                   "business_id": {
                     "format": "uuid",
@@ -11873,14 +12056,11 @@
                     "type": "string"
                   },
                   "estimated_usd": {
-                    "exclusiveMinimum": 0,
-                    "maximum": 1000000,
-                    "type": "number"
-                  },
-                  "failed_provider": {
-                    "maxLength": 64,
-                    "minLength": 1,
-                    "type": "string"
+                    "description": "Plain positive decimal (string or number). No sign, exponent, hex or spaces.",
+                    "type": [
+                      "string",
+                      "number"
+                    ]
                   },
                   "idempotency_key": {
                     "maxLength": 200,
@@ -11912,6 +12092,10 @@
                       "platform",
                       "business"
                     ],
+                    "type": "string"
+                  },
+                  "sponsored_wallet": {
+                    "pattern": "^0x[0-9a-fA-F]{40}$",
                     "type": "string"
                   },
                   "transaction_id": {
@@ -11952,12 +12136,27 @@
                         "amount_usd": {
                           "type": "number"
                         },
+                        "chain_id": {
+                          "type": "string"
+                        },
+                        "charged_usd": {
+                          "type": "number"
+                        },
+                        "charged_usd_exact": {
+                          "type": "string"
+                        },
                         "entry_id": {
                           "type": "string"
                         },
                         "expires_at": {
                           "format": "date-time",
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "type": "string"
+                        },
+                        "pending": {
+                          "type": "boolean"
+                        },
+                        "reason": {
                           "type": "string"
                         },
                         "recorded": {
@@ -11972,11 +12171,22 @@
                         "reserved": {
                           "type": "boolean"
                         },
+                        "retry_after_seconds": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
                         "sponsor_source": {
                           "enum": [
                             "platform",
                             "business"
                           ],
+                          "type": "string"
+                        },
+                        "tx_hash": {
+                          "type": "string"
+                        },
+                        "user_op_hash": {
                           "type": "string"
                         }
                       },
@@ -12024,7 +12234,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -12229,7 +12439,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -12429,7 +12639,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -12684,7 +12894,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -12783,6 +12993,241 @@
         ]
       }
     },
+    "/v2/public/orders/{id}/cancel": {
+      "post": {
+        "operationId": "public.orders.cancel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "wallet_address",
+            "required": false,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 3,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "wallet_signature",
+            "required": false,
+            "schema": {
+              "pattern": "^0x[0-9a-fA-F]+$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "signature_issued_at",
+            "required": false,
+            "schema": {
+              "pattern": "^(?:[1-9][0-9]{8,11})$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "wallet_nonce",
+            "required": false,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 8,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Validated on this operation. The key is not stored by the contract layer.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/IdempotencyKey"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "reference": {
+                          "maxLength": 128,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "pending",
+                            "succeeded",
+                            "failed",
+                            "unknown",
+                            "cancelled"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "reference",
+                        "status"
+                      ],
+                      "type": "object"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "idempotency.key_invalid, money.invalid_amount, money.unsupported_asset, request.invalid"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "auth.unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "account.verification_required, auth.forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "resource.not_found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "idempotency.conflict, idempotency.in_progress, resource.conflict"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "resource.gone"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "request.payload_too_large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "request.unsupported_media_type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "request.validation_failed"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "api.rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "api.internal_error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "api.service_unavailable"
+          }
+        },
+        "summary": "Cancel an unpaid ramp order (order secret header or wallet signature)",
+        "tags": [
+          "public"
+        ]
+      }
+    },
     "/v2/public/wallets/{id}": {
       "get": {
         "operationId": "wallets.read_public_wrapped",
@@ -12829,59 +13274,6 @@
                           ],
                           "type": "string"
                         },
-                        "timeline": {
-                          "items": {
-                            "additionalProperties": false,
-                            "properties": {
-                              "at": {
-                                "format": "date-time",
-                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-                                "type": "string"
-                              },
-                              "from_amount": {
-                                "type": "string"
-                              },
-                              "from_chain": {
-                                "type": "string"
-                              },
-                              "from_token": {
-                                "type": "string"
-                              },
-                              "id": {
-                                "type": "string"
-                              },
-                              "status": {
-                                "type": "string"
-                              },
-                              "to_amount": {
-                                "type": "string"
-                              },
-                              "to_chain": {
-                                "type": "string"
-                              },
-                              "to_token": {
-                                "type": "string"
-                              },
-                              "type": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "id",
-                              "at",
-                              "status",
-                              "type",
-                              "from_amount",
-                              "to_amount",
-                              "from_token",
-                              "to_token",
-                              "from_chain",
-                              "to_chain"
-                            ],
-                            "type": "object"
-                          },
-                          "type": "array"
-                        },
                         "totals": {
                           "additionalProperties": false,
                           "properties": {
@@ -12913,8 +13305,7 @@
                       "required": [
                         "wallet",
                         "period",
-                        "totals",
-                        "timeline"
+                        "totals"
                       ],
                       "type": "object"
                     },
@@ -12960,7 +13351,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -13112,13 +13503,6 @@
                         "pay": {
                           "$ref": "#/components/schemas/Money"
                         },
-                        "rail": {
-                          "enum": [
-                            "aggregator",
-                            "cctp"
-                          ],
-                          "type": "string"
-                        },
                         "receive_currency": {
                           "description": "Asset code. Any ASCII case is accepted and normalized to uppercase.",
                           "maxLength": 8,
@@ -13164,7 +13548,6 @@
                       "required": [
                         "pay",
                         "receive_currency",
-                        "rail",
                         "from",
                         "to",
                         "kind"
@@ -13189,6 +13572,7 @@
                         "type": "string"
                       },
                       "network_asset": {
+                        "description": "`<CHAIN>_<TOKEN>`, e.g. `BASE_USDC`, `SOLANA_USDC`, `BNB_USDT`. CHAIN: BASE, ETHEREUM, ARBITRUM, OPTIMISM, POLYGON, BNB (`BSC` accepted), AVALANCHE, CELO, SOLANA, STELLAR, TRON, SUI, CRONOS, MONAD, FANTOM, ZKSYNC, SCROLL, LINEA, BLAST, BITCOIN, and XRPL or PI while enabled. TOKEN must be a buy target (buys) or sell source (sells) on that chain. USDC on TRON is not supported. Omitted: `BASE_USDC`. Anything else is 400 `money.unsupported_asset`. The quote's chain and token are exactly what the buy or sell uses.",
                         "maxLength": 64,
                         "minLength": 3,
                         "pattern": "^[A-Za-z0-9_-]+$",
@@ -13196,12 +13580,6 @@
                       },
                       "pay": {
                         "$ref": "#/components/schemas/Money"
-                      },
-                      "rail": {
-                        "maxLength": 32,
-                        "minLength": 1,
-                        "pattern": "^[A-Za-z0-9_-]+$",
-                        "type": "string"
                       },
                       "receive_currency": {
                         "description": "Asset code. Any ASCII case is accepted and normalized to uppercase.",
@@ -13225,8 +13603,7 @@
                     "required": [
                       "direction",
                       "pay",
-                      "receive_currency",
-                      "rail"
+                      "receive_currency"
                     ],
                     "type": "object"
                   },
@@ -13262,13 +13639,6 @@
                       },
                       "pay": {
                         "$ref": "#/components/schemas/Money"
-                      },
-                      "rail": {
-                        "enum": [
-                          "aggregator",
-                          "cctp"
-                        ],
-                        "type": "string"
                       },
                       "receive_currency": {
                         "description": "Asset code. Any ASCII case is accepted and normalized to uppercase.",
@@ -13315,7 +13685,6 @@
                     "required": [
                       "pay",
                       "receive_currency",
-                      "rail",
                       "from",
                       "to",
                       "kind"
@@ -13354,10 +13723,6 @@
                         "pay": {
                           "$ref": "#/components/schemas/Money"
                         },
-                        "provider": {
-                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-                          "type": "string"
-                        },
                         "quote_id": {
                           "maxLength": 128,
                           "minLength": 8,
@@ -13374,7 +13739,6 @@
                       "required": [
                         "quote_id",
                         "expires_at",
-                        "provider",
                         "direction",
                         "pay",
                         "receive",
@@ -13424,7 +13788,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -13564,10 +13928,6 @@
                         "pay": {
                           "$ref": "#/components/schemas/Money"
                         },
-                        "provider": {
-                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-                          "type": "string"
-                        },
                         "quote_id": {
                           "maxLength": 128,
                           "minLength": 8,
@@ -13584,7 +13944,6 @@
                       "required": [
                         "quote_id",
                         "expires_at",
-                        "provider",
                         "direction",
                         "pay",
                         "receive",
@@ -13634,7 +13993,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -13805,20 +14164,10 @@
           },
           {
             "in": "query",
-            "name": "rail",
-            "required": true,
-            "schema": {
-              "maxLength": 32,
-              "minLength": 1,
-              "pattern": "^[A-Za-z0-9_-]+$",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
             "name": "network_asset",
             "required": false,
             "schema": {
+              "description": "`<CHAIN>_<TOKEN>`, e.g. `BASE_USDC`, `SOLANA_USDC`, `BNB_USDT`. CHAIN: BASE, ETHEREUM, ARBITRUM, OPTIMISM, POLYGON, BNB (`BSC` accepted), AVALANCHE, CELO, SOLANA, STELLAR, TRON, SUI, CRONOS, MONAD, FANTOM, ZKSYNC, SCROLL, LINEA, BLAST, BITCOIN, and XRPL or PI while enabled. TOKEN must be a buy target (buys) or sell source (sells) on that chain. USDC on TRON is not supported. Omitted: `BASE_USDC`. Anything else is 400 `money.unsupported_asset`. The quote's chain and token are exactly what the buy or sell uses.",
               "maxLength": 64,
               "minLength": 3,
               "pattern": "^[A-Za-z0-9_-]+$",
@@ -13846,10 +14195,6 @@
                         "pay": {
                           "$ref": "#/components/schemas/Money"
                         },
-                        "provider": {
-                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-                          "type": "string"
-                        },
                         "rate": {
                           "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]{1,12})?$",
                           "type": "string"
@@ -13859,7 +14204,6 @@
                         }
                       },
                       "required": [
-                        "provider",
                         "direction",
                         "pay",
                         "receive",
@@ -13909,7 +14253,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -14044,6 +14388,9 @@
                         },
                         "type": {
                           "type": "string"
+                        },
+                        "verification_status": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -14096,7 +14443,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -14278,6 +14625,9 @@
                         },
                         "type": {
                           "type": "string"
+                        },
+                        "verification_status": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -14330,7 +14680,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -14540,7 +14890,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -14724,7 +15074,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -14909,7 +15259,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -15130,7 +15480,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -15305,7 +15655,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -15529,7 +15879,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -15687,7 +16037,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -15865,10 +16215,6 @@
                         "pay": {
                           "$ref": "#/components/schemas/Money"
                         },
-                        "provider": {
-                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-                          "type": "string"
-                        },
                         "receive": {
                           "$ref": "#/components/schemas/Money"
                         },
@@ -15890,7 +16236,6 @@
                       "required": [
                         "id",
                         "reference",
-                        "provider",
                         "direction",
                         "status",
                         "pay",
@@ -15940,7 +16285,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -16079,10 +16424,6 @@
                         "pay": {
                           "$ref": "#/components/schemas/Money"
                         },
-                        "provider": {
-                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-                          "type": "string"
-                        },
                         "receive": {
                           "$ref": "#/components/schemas/Money"
                         },
@@ -16104,7 +16445,6 @@
                       "required": [
                         "id",
                         "reference",
-                        "provider",
                         "direction",
                         "status",
                         "pay",
@@ -16154,7 +16494,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -16351,7 +16691,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -16509,7 +16849,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -16667,7 +17007,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -16836,7 +17176,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -17006,7 +17346,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -17185,7 +17525,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -17355,7 +17695,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -17500,12 +17840,6 @@
                   "pay": {
                     "$ref": "#/components/schemas/Money"
                   },
-                  "rail": {
-                    "enum": [
-                      "aggregator"
-                    ],
-                    "type": "string"
-                  },
                   "receive_currency": {
                     "description": "Asset code. Any ASCII case is accepted and normalized to uppercase.",
                     "maxLength": 8,
@@ -17551,7 +17885,6 @@
                 "required": [
                   "pay",
                   "receive_currency",
-                  "rail",
                   "from",
                   "to"
                 ],
@@ -17569,7 +17902,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/ProviderQuote"
+                      "$ref": "#/components/schemas/SwapQuote"
                     },
                     "meta": {
                       "$ref": "#/components/schemas/ResponseMeta"
@@ -17613,7 +17946,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -17771,7 +18104,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -17929,7 +18262,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -18099,7 +18432,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -18278,7 +18611,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -18436,7 +18769,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -18603,7 +18936,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -18761,7 +19094,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -18872,91 +19205,6 @@
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "examples": {
-                "createWebhookEndpoint": {
-                  "summary": "Create webhook endpoint",
-                  "value": {
-                    "displayName": "Production notifications",
-                    "url": "https://yourshop.com/webhooks/morapay",
-                    "events": [
-                      "payment_link.paid"
-                    ],
-                    "isActive": true
-                  }
-                }
-              },
-              "schema": {
-                "additionalProperties": false,
-                "properties": {
-                  "displayName": {
-                    "description": "Human-readable label for this endpoint in the merchant dashboard.",
-                    "maxLength": 120,
-                    "minLength": 1,
-                    "type": "string"
-                  },
-                  "events": {
-                    "description": "Event names to deliver to this endpoint. At least one name is required.",
-                    "items": {
-                      "enum": [
-                        "transaction.created",
-                        "transaction.status_updated",
-                        "invoice.created",
-                        "invoice.paid",
-                        "payout.status_updated",
-                        "payment_link.paid",
-                        "disbursement_batch.created",
-                        "subscription.payment_received",
-                        "subscription.renewal_failed",
-                        "subscription.past_due",
-                        "bridge.status_updated",
-                        "ramp.created",
-                        "ramp.status_updated",
-                        "payout_approval.pending",
-                        "payout_approval.approved",
-                        "payout_approval.rejected",
-                        "payout_approval.expired",
-                        "payout_approval.failed"
-                      ],
-                      "type": "string"
-                    },
-                    "maxItems": 100,
-                    "minItems": 1,
-                    "type": "array"
-                  },
-                  "isActive": {
-                    "default": true,
-                    "description": "Whether the endpoint accepts new deliveries.",
-                    "type": "boolean"
-                  },
-                  "protocolVersion": {
-                    "default": "v1",
-                    "description": "Webhook payload format version. Defaults to v1 when omitted.",
-                    "enum": [
-                      "v1"
-                    ],
-                    "type": "string"
-                  },
-                  "url": {
-                    "description": "HTTPS URL that receives webhook POST requests.",
-                    "format": "uri",
-                    "pattern": "^https://",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "displayName",
-                  "url",
-                  "events"
-                ],
-                "type": "object"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "201": {
             "content": {
@@ -19013,7 +19261,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -19183,7 +19431,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {
@@ -19360,7 +19608,7 @@
                 }
               }
             },
-            "description": "auth.forbidden"
+            "description": "account.verification_required, auth.forbidden"
           },
           "404": {
             "content": {

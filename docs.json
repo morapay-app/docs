@@ -146,6 +146,19 @@
                 "group": "Error codes",
                 "pages": [
                   {
+                    "group": "Ramp & idempotency",
+                    "pages": [
+                      "errors/codes/account-verification-required",
+                      "errors/codes/money-unsupported-asset",
+                      "errors/codes/money-invalid-amount",
+                      "errors/codes/idempotency-key-required",
+                      "errors/codes/idempotency-key-invalid",
+                      "errors/codes/idempotency-conflict",
+                      "errors/codes/idempotency-in-progress",
+                      "errors/codes/resource-gone"
+                    ]
+                  },
+                  {
                     "group": "Authentication",
                     "pages": [
                       "errors/codes/auth-unauthorized",

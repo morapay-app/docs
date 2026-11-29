@@ -1,0 +1,31 @@
+---
+title: "money.invalid_amount"
+description: "Enter a valid amount."
+---
+
+**Code:** `money.invalid_amount`  
+**HTTP:** `400 Bad Request`
+
+```json
+{
+  "error": { "code": "money.invalid_amount", "message": "Enter a valid amount." },
+  "meta": { "request_id": "req_..." }
+}
+```
+
+## Why this happened
+
+The amount is not a decimal string, has too many decimal places, or is outside the allowed range.
+
+## How to fix it
+
+Send amounts as decimal strings within the [limits](/guides/quotes-and-ramp#limits).
+
+## SDK
+
+```typescript
+import { MorapayInvalidRequestError } from "@morapay/sdk";
+
+// err instanceof MorapayInvalidRequestError
+// err.code === "money.invalid_amount"
+```

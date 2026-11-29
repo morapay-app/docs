@@ -3,7 +3,7 @@ title: "Authentication"
 description: "Sign Morapay v2 API requests with Morapay-Key, Morapay-Timestamp, and Morapay-Signature."
 ---
 
-Merchant routes under **`/v2/*`** require a **signed request** using your API key pair.
+Merchant routes under **`/v2/*`**, including `POST /v2/quotes`, require a **signed request** using your API key pair.
 
 ## API key pairs
 
@@ -35,52 +35,84 @@ Canonical payload:
 
 Signing key material: **SHA-256** of the UTF-8 secret `sk_*` as **32 raw bytes** (not the hex string of that digest).
 
-## Node.js example
+## Signing requests
+
+Sign every merchant call, including **`POST /v2/quotes`**. Unsigned quotes get `401` `auth.unauthorized` "Sign this request with your API key." `GET /v2/rates` and `GET /v2/health` are public.
 
 <CodeGroup>
 
 ```javascript Node.js
 import { createHash, createHmac } from "node:crypto";
 
-const PUBLIC = process.env.MORAPAY_PUBLIC_KEY ?? "pk_test_example";
-const SECRET = process.env.MORAPAY_SECRET_KEY ?? "sk_test_example";
 const BASE = "https://api.morapay.io";
+const PUBLIC = process.env.MORAPAY_PUBLIC_KEY;
+const SECRET = process.env.MORAPAY_SECRET_KEY;
 
-function signRequest({ method, pathWithQuery, rawBody = "" }) {
-  const timestamp = String(Math.floor(Date.now() / 1000));
-  const bodyHash = createHash("sha256").update(rawBody, "utf8").digest("hex");
-  const path = pathWithQuery.startsWith("/") ? pathWithQuery : `/${pathWithQuery}`;
-  const payload = `${timestamp}.${method.toUpperCase()}.${path}.${bodyHash}`;
+export function signedFetch(method, pathWithQuery, body, extraHeaders = {}) {
+  const raw = body === undefined ? "" : JSON.stringify(body);
+  const ts = String(Math.floor(Date.now() / 1000));
+  const bodyHash = createHash("sha256").update(raw, "utf8").digest("hex");
   const key = createHash("sha256").update(SECRET.trim(), "utf8").digest();
-  const digest = createHmac("sha256", key).update(payload, "utf8").digest("hex");
-  return {
-    timestamp,
+  const sig = createHmac("sha256", key).update(`${ts}.${method}.${pathWithQuery}.${bodyHash}`, "utf8").digest("hex");
+  return fetch(`${BASE}${pathWithQuery}`, {
+    method,
     headers: {
       "Morapay-Key": PUBLIC,
-      "Morapay-Timestamp": timestamp,
-      "Morapay-Signature": `v1=${digest}`,
+      "Morapay-Timestamp": ts,
+      "Morapay-Signature": `v1=${sig}`,
+      ...(raw ? { "Content-Type": "application/json" } : {}),
+      ...extraHeaders,
     },
-  };
+    ...(raw ? { body: raw } : {}),
+  });
 }
 
-// GET /v2/keys
-const { headers } = signRequest({ method: "GET", pathWithQuery: "/v2/keys" });
-const res = await fetch(`${BASE}/v2/keys`, { headers });
+// Signed quote
+const quote = await signedFetch("POST", "/v2/quotes", {
+  direction: "buy",
+  pay: { currency: "GHS", amount: "100.00" },
+  receive_currency: "USDC",
+  rail: "momo",
+  country: "GH",
+}).then((r) => r.json());
 ```
 
 ```bash cURL
-TIMESTAMP=$(date +%s)
-METHOD=GET
-PATH="/v2/keys"
-BODY=""
-BODY_HASH=$(printf '%s' "$BODY" | openssl dgst -sha256 -hex | awk '{print $2}')
-PAYLOAD="$TIMESTAMP.$METHOD.$PATH.$BODY_HASH"
-# Derive signing key: SHA-256(sk_*) as 32 bytes, then HMAC-SHA256(PAYLOAD)
-SIGNATURE="..." # v1=<hex>
-curl -s "https://api.morapay.io/v2/keys" \
-  -H "Morapay-Key: pk_test_example" \
-  -H "Morapay-Timestamp: $TIMESTAMP" \
-  -H "Morapay-Signature: v1=$SIGNATURE"
+# Usage: eval "$(morapay_sign METHOD PATH BODY)"  -> sets $TS and $SIG
+morapay_sign() {
+  local ts body_hash key_hex sig
+  ts=$(date +%s)
+  body_hash=$(printf '%s' "$3" | openssl dgst -sha256 -hex | awk '{print $NF}')
+  key_hex=$(printf '%s' "$MORAPAY_SECRET_KEY" | openssl dgst -sha256 -hex | awk '{print $NF}')
+  sig=$(printf '%s' "$ts.$1.$2.$body_hash" | openssl dgst -sha256 -mac HMAC -macopt "hexkey:$key_hex" -hex | awk '{print $NF}')
+  echo "TS=$ts SIG=v1=$sig"
+}
+
+BODY='{"direction":"buy","pay":{"currency":"GHS","amount":"100.00"},"receive_currency":"USDC","rail":"momo","country":"GH"}'
+eval "$(morapay_sign POST /v2/quotes "$BODY")"
+curl -s -X POST "https://api.morapay.io/v2/quotes" \
+  -H "Content-Type: application/json" \
+  -H "Morapay-Key: $MORAPAY_PUBLIC_KEY" \
+  -H "Morapay-Timestamp: $TS" \
+  -H "Morapay-Signature: $SIG" \
+  -d "$BODY"
+```
+
+```typescript SDK
+import { Morapay } from "@morapay/sdk";
+
+const morapay = new Morapay({
+  publicKey: process.env.MORAPAY_PUBLIC_KEY!,
+  secretKey: process.env.MORAPAY_SECRET_KEY!,
+});
+// Signs automatically
+const quote = await morapay.quotes.create({
+  direction: "buy",
+  pay: { currency: "GHS", amount: "100.00" },
+  receiveCurrency: "USDC",
+  rail: "momo",
+  country: "GH",
+});
 ```
 
 </CodeGroup>

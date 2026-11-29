@@ -1,0 +1,31 @@
+---
+title: "resource.gone"
+description: "This endpoint is no longer available."
+---
+
+**Code:** `resource.gone`  
+**HTTP:** `410 Gone`
+
+```json
+{
+  "error": { "code": "resource.gone", "message": "This endpoint is no longer available." },
+  "meta": { "request_id": "req_..." }
+}
+```
+
+## Why this happened
+
+The route was retired.
+
+## How to fix it
+
+Use the v2 route in the API reference.
+
+## SDK
+
+```typescript
+import { MorapayError } from "@morapay/sdk";
+
+// err instanceof MorapayError
+// err.code === "resource.gone"
+```
