@@ -1,0 +1,31 @@
+---
+title: "idempotency.key_invalid"
+description: "Idempotency-Key is invalid."
+---
+
+**Code:** `idempotency.key_invalid`  
+**HTTP:** `400 Bad Request`
+
+```json
+{
+  "error": { "code": "idempotency.key_invalid", "message": "Idempotency-Key is invalid." },
+  "meta": { "request_id": "req_..." }
+}
+```
+
+## Why this happened
+
+The header does not match `^[A-Za-z0-9_.:-]{8,200}$`.
+
+## How to fix it
+
+Use 8 to 200 characters from A-Z, a-z, 0-9, `_`, `.`, `:` and `-`.
+
+## SDK
+
+```typescript
+import { MorapayInvalidRequestError } from "@morapay/sdk";
+
+// err instanceof MorapayInvalidRequestError
+// err.code === "idempotency.key_invalid"
+```

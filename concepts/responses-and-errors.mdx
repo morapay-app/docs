@@ -82,11 +82,11 @@ Failed responses omit `data`:
 
 | Status | Typical `error.code` |
 |--------|----------------------|
-| `400` | `request.invalid`, `money.invalid_amount` |
+| `400` | `request.invalid`, `money.invalid_amount`, `money.unsupported_asset`, `idempotency.key_required` |
 | `401` | `auth.unauthorized` |
-| `403` | `auth.forbidden` |
+| `403` | `auth.forbidden`, `account.verification_required` |
 | `404` | `resource.not_found` |
-| `409` | `resource.conflict`, `idempotency.conflict` |
+| `409` | `resource.conflict`, `idempotency.conflict`, `idempotency.in_progress` |
 | `422` | `request.validation_failed` |
 | `429` | `api.rate_limited` |
 
@@ -100,7 +100,7 @@ curl -s -X POST "https://api.morapay.io/v2/quotes" \
   -H "Morapay-Key: pk_test_example" \
   -H "Morapay-Timestamp: $TIMESTAMP" \
   -H "Morapay-Signature: v1=$SIGNATURE" \
-  -d '{"direction":"buy","pay":{"amount":"25.00","currency":"GHS"},"receive_currency":"USDC","rail":"mobile_money"}'
+  -d '{"direction":"buy","pay":{"amount":"25.00","currency":"GHS"},"receive_currency":"USDC","rail":"momo"}'
 ```
 
 ```javascript Node.js
@@ -117,4 +117,4 @@ if (payload.error) {
   **GHS buy** quotes below **50.00 GHS** fail validation — check `error.details` and fix amounts before retrying with a new idempotency key when required.
 </Tip>
 
-For legacy `success` / `displayMessage` shapes, see [Error handling](/errors/error-handling) (v1 SDK paths). New integrations should parse **`error.code`** on v2 only.
+Some authentication failures still return the legacy `{ "success": false, "code", "error" }` shape. Handle both; see [Error handling](/errors/error-handling).

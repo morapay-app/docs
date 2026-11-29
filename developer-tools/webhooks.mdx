@@ -49,6 +49,10 @@ Deliveries are `POST` requests to your URL with JSON body and headers:
 
 The `payment_link.paid` payload does not include an amount or currency.
 
+### Ramp events
+
+LIVE buys and sells send `ramp.created` and `ramp.status_updated`. `data.object` is `ramp_transaction`; `data.reference` matches the buy or sell `reference`. `data.payment` holds payment instructions; for sells, `data.deposit` holds the deposit address on the quoted chain.
+
 ## Verify signatures
 
 Sign the **raw request body string** with HMAC-SHA256 using the endpoint secret. Compare to `Morapay-Signature`:

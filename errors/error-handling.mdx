@@ -45,6 +45,28 @@ if (!res.ok) {
 const { data } = payload;
 ```
 
+## Legacy shape
+
+Some authentication failures still return the legacy shape. Read both:
+
+```javascript
+const code = payload?.error?.code ?? payload?.code;
+const requestId = payload?.meta?.request_id ?? payload?.requestId;
+```
+
+## Ramp and idempotency codes
+
+| Code | HTTP | Meaning |
+|------|------|---------|
+| [`account.verification_required`](/errors/codes/account-verification-required) | 403 | LIVE ramps need a business owner with completed KYC |
+| [`money.unsupported_asset`](/errors/codes/money-unsupported-asset) | 400 | Unknown `network_asset`, currency or rail |
+| [`money.invalid_amount`](/errors/codes/money-invalid-amount) | 400 | Amount format or range |
+| [`idempotency.key_required`](/errors/codes/idempotency-key-required) | 400 | Missing `Idempotency-Key` |
+| [`idempotency.key_invalid`](/errors/codes/idempotency-key-invalid) | 400 | Bad `Idempotency-Key` format |
+| [`idempotency.conflict`](/errors/codes/idempotency-conflict) | 409 | Key reused with a different body |
+| [`idempotency.in_progress`](/errors/codes/idempotency-in-progress) | 409 | First request still running |
+| [`resource.gone`](/errors/codes/resource-gone) | 410 | Retired route |
+
 ## Rate limits
 
 `429` responses use `error.code` `api.rate_limited`. Back off with jitter and honor `Retry-After` when present.

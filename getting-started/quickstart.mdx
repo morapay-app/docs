@@ -6,36 +6,36 @@ description: "Create a firm quote and collect a checkout payment on the Morapay 
 Morapay **v2** is a REST API at `https://api.morapay.io`. Authenticated routes use **HMAC-signed** requests ([Authentication](/getting-started/authentication)). This walkthrough prices a **GHS → USDC buy** quote, then shows the checkout pattern for accepting a payment.
 
 <Tip>
-  Create **TEST** API keys in [Dashboard → Developers → API keys](https://business.morapay.io/developers/api-keys). GHS on-ramp quotes require at least **50.00 GHS** in `pay.amount`. Example buys settle USDC on **Base** (chain ID 8453) when `receive_currency` is `USDC`.
+  Create **TEST** API keys in [Dashboard → Developers → API keys](https://business.morapay.io/developers/api-keys). GHS buys: 50 to 2,900 GHS. Without `network_asset`, buys deliver USDC on Base.
 </Tip>
 
 ## 1. Create a firm quote
 
-`POST /v2/quotes` returns a `quote_id` you can attach to a buy or use to reason about checkout pricing.
+`POST /v2/quotes` must be signed. It returns a `quote_id` that only your business can use, within 5 minutes.
 
 <CodeGroup>
 
 ```bash cURL
-TIMESTAMP=$(date +%s)
-BODY='{"direction":"buy","pay":{"amount":"100.00","currency":"GHS"},"receive_currency":"USDC","rail":"mobile_money","country":"GH"}'
-# SIGNATURE = v1= HMAC — see Authentication
+BODY='{"direction":"buy","pay":{"amount":"100.00","currency":"GHS"},"receive_currency":"USDC","rail":"momo","country":"GH","network_asset":"BASE_USDC"}'
+eval "$(morapay_sign POST /v2/quotes "$BODY")" # see Authentication > Signing requests
 curl -s -X POST "https://api.morapay.io/v2/quotes" \
   -H "Content-Type: application/json" \
-  -H "Morapay-Key: pk_test_example" \
-  -H "Morapay-Timestamp: $TIMESTAMP" \
-  -H "Morapay-Signature: v1=$SIGNATURE" \
+  -H "Morapay-Key: $MORAPAY_PUBLIC_KEY" \
+  -H "Morapay-Timestamp: $TS" \
+  -H "Morapay-Signature: $SIG" \
   -d "$BODY"
 ```
 
 ```javascript Node.js
-import { signedFetch } from "./morapay-sign.js"; // see Authentication
+import { signedFetch } from "./morapay-sign.js"; // see Authentication > Signing requests
 
 const res = await signedFetch("POST", "/v2/quotes", {
   direction: "buy",
   pay: { amount: "100.00", currency: "GHS" },
   receive_currency: "USDC",
-  rail: "mobile_money",
+  rail: "momo",
   country: "GH",
+  network_asset: "BASE_USDC",
 });
 console.log(await res.json());
 ```
@@ -47,12 +47,12 @@ console.log(await res.json());
 ```json 200 OK
 {
   "data": {
-    "quote_id": "qt_01HZZ",
+    "quote_id": "0b7f3c52-6a1e-4f7e-9d35-2c1f4a8e9b10",
     "expires_at": "2026-11-17T21:00:00.000Z",
     "direction": "buy",
     "pay": { "amount": "100.00", "currency": "GHS" },
     "receive": { "amount": "6.120000", "currency": "USDC" },
-    "rate": "16.339869",
+    "rate": "0.0612",
     "provider": "quidax"
   },
   "meta": { "request_id": "req_1731810000000_a" }
@@ -65,7 +65,7 @@ Field definitions live in the **API reference** (OpenAPI).
 
 ## 2. Start a buy (optional)
 
-Pass `quote_id` to `POST /v2/buys` with `Idempotency-Key` and a `destination_wallet`. Details: [Quotes and ramp](/guides/quotes-and-ramp).
+Pass `quote_id` to `POST /v2/buys` with `Idempotency-Key` and a `destination_wallet` on the quoted chain. LIVE buys need a business owner with completed KYC. Details: [Quotes and ramp](/guides/quotes-and-ramp).
 
 ## 3. Collect a checkout payment
 

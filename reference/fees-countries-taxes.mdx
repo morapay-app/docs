@@ -13,8 +13,8 @@ Morapay pricing is **quote-first**: every product exposes a quote or settlement 
 
 | Product | v2 route |
 |---------|----------|
-| Fiat ↔ crypto ramp | `POST /v2/quotes` then `POST /v2/buys` or `/v2/sells` |
-| Indicative mid | `GET /v2/rates` |
+| Fiat ↔ crypto ramp | Signed `POST /v2/quotes` then `POST /v2/buys` or `/v2/sells`. Fees are included in `receive.amount`. |
+| Indicative price (public) | `GET /v2/rates` |
 | Checkout payer total | Priced inside `POST /v2/checkouts` / public pay routes |
 | Single payout | `POST /v2/payouts` (amount and recipient on the body per OpenAPI) |
 
@@ -24,7 +24,7 @@ curl -s -X POST "https://api.morapay.io/v2/quotes" \
   -H "Morapay-Key: pk_test_example" \
   -H "Morapay-Timestamp: $TIMESTAMP" \
   -H "Morapay-Signature: v1=$SIGNATURE" \
-  -d '{"direction":"buy","pay":{"amount":"100.00","currency":"GHS"},"receive_currency":"USDC","rail":"mobile_money","country":"GH"}'
+  -d '{"direction":"buy","pay":{"amount":"100.00","currency":"GHS"},"receive_currency":"USDC","rail":"momo","country":"GH"}'
 ```
 
 ## Fees by product

@@ -1,0 +1,31 @@
+---
+title: "money.unsupported_asset"
+description: "This currency is not supported."
+---
+
+**Code:** `money.unsupported_asset`  
+**HTTP:** `400 Bad Request`
+
+```json
+{
+  "error": { "code": "money.unsupported_asset", "message": "This currency is not supported." },
+  "meta": { "request_id": "req_..." }
+}
+```
+
+## Why this happened
+
+The `network_asset`, currency or `rail` is not offered for this direction, or the quote's direction does not match the order.
+
+## How to fix it
+
+Send `network_asset` as `<CHAIN>_<TOKEN>` (e.g. `BASE_USDC`), `rail` as `momo` or `bank`, and use a buy quote for `/v2/buys` and a sell quote for `/v2/sells`. See [Choosing the delivery chain](/guides/quotes-and-ramp#choosing-the-delivery-chain).
+
+## SDK
+
+```typescript
+import { MorapayUnsupportedAssetError } from "@morapay/sdk";
+
+// err instanceof MorapayUnsupportedAssetError
+// err.code === "money.unsupported_asset"
+```
