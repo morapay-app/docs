@@ -37,7 +37,7 @@ estimatedMinutes = max(2, min(120, chunkCount × 2))
 Merchants receive email copy like: *recipients should receive funds within ~N minutes after dispatch begins*.
 
 <Warning>
-  Carrier downtime, invalid recipient details, or insufficient treasury balance can delay or fail individual recipients. Listen for `payout.status_updated` webhooks and retry with a new idempotency key when appropriate.
+  Carrier downtime, invalid recipient details, or insufficient treasury balance can delay or fail individual recipients. Listen for `payout.completed` and `payout.failed` (or `payout.status_updated`) webhooks and retry with a new idempotency key when appropriate.
 </Warning>
 
 ## Rail-specific timing typical
