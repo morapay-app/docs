@@ -119,6 +119,8 @@ const quote = await morapay.quotes.create({
 
 Send the same raw body bytes you hashed. Do not re-serialize JSON after signing.
 
+Sign every attempt with a fresh `Morapay-Timestamp`, retries included: a signed write is accepted once (`401` `signature.replayed`). Keep the same `Idempotency-Key` on retries.
+
 ## Idempotency
 
 Money-moving `POST` routes may require `Idempotency-Key`. See [Idempotency](/developer-tools/idempotency).
