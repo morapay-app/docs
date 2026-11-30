@@ -26,13 +26,13 @@ Developers > Webhooks > **Add destination**:
 
 1. Switch to **Live** (ramp orders are LIVE only).
 2. **Webhook version**: `v2`.
-3. Events: **Ramp order created** (`ramp.created`) and **Ramp order status updated** (`ramp.status_updated`).
+3. Events: **Ramp order created** (`ramp.created`), **Ramp order status updated** (`ramp.status_updated`), and the [lifecycle events](#ramp-events) you need.
 
 To change an existing endpoint, open it and **Edit destination**.
 
 ### Webhook version
 
-| Version | Ramp event `data` |
+| Version | `ramp.*` event `data` |
 |---------|-------------------|
 | `v2` | The buy or sell, same body as `GET /v2/buys/{reference}` or `GET /v2/sells/{reference}` |
 | `v1` | `object: "ramp_transaction"` with camelCase fields |
@@ -49,10 +49,24 @@ Deliveries are `POST` requests to your URL with JSON body and headers:
 | `Morapay-Delivery` | Delivery log id |
 | `Morapay-Signature` | `sha256=<hex>` HMAC of the raw body |
 
+## Events
+
+`*.status_updated` events still fire on every change. The lifecycle events below fire once each; for transactions, payouts and ramps their `data` is the same as the status event's.
+
+### Transactions
+
+| Event | When |
+|-------|------|
+| `transaction.created` | The checkout transaction is stored (`status: "PENDING"` until paid). |
+| `transaction.status_updated` | Each later status. |
+| `transaction.completed` | The transaction completed. |
+| `transaction.failed` | The transaction failed. |
+| `payment_link.paid` | A payment link transaction completed. |
+
 ```json
 {
   "id": "evt_01",
-  "type": "payment_link.paid",
+  "type": "transaction.completed",
   "created": "2026-11-17T20:00:00.000Z",
   "data": {
     "transactionId": "c4e5f6a7-8b9c-4d0e-1f2a-3b4c5d6e7f8a",
@@ -66,7 +80,68 @@ Deliveries are `POST` requests to your URL with JSON body and headers:
 }
 ```
 
-The `payment_link.paid` payload does not include an amount or currency.
+Transaction events do not include an amount or currency.
+
+### Payouts
+
+| Event | When |
+|-------|------|
+| `payout.status_updated` | Each status change. |
+| `payout.completed` | The payout was paid (`PAID`). |
+| `payout.failed` | The payout failed or was reversed (`FAILED`, `REVERSED`). |
+
+```json
+{
+  "id": "evt_02",
+  "type": "payout.completed",
+  "created": "2026-11-30T09:12:00.000Z",
+  "data": {
+    "object": "payout",
+    "id": "5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f7a8b9",
+    "status": "PAID",
+    "previousStatus": "PROCESSING",
+    "reference": "Morapay-7QK2",
+    "amount": "1500",
+    "currency": "GHS",
+    "environment": "LIVE"
+  }
+}
+```
+
+### Subscriptions
+
+| Event | When |
+|-------|------|
+| `subscription.created` | A subscription is created. |
+| `subscription.activated` | First payment, free trial start, or created active. |
+| `subscription.payment_received` | Each payment. |
+| `subscription.renewed` | A payment renews an active subscription (sent with `payment_received`, same `data`). |
+| `subscription.renewal_failed` | A saved-card renewal charge failed. |
+| `subscription.past_due` | The grace period ended unpaid. |
+| `subscription.trial_will_end` | 3 days before a free trial ends. |
+| `subscription.cancelled` | Cancelled. `data.reason`: `requested`, `past_due` or `duplicate`. |
+
+```json
+{
+  "id": "evt_03",
+  "type": "subscription.activated",
+  "created": "2026-11-30T10:00:00.000Z",
+  "data": {
+    "subscriptionId": "0b1c2d3e-4f5a-4b6c-8d7e-9f0a1b2c3d4e",
+    "planId": "9a8b7c6d-5e4f-4a3b-2c1d-0e9f8a7b6c5d",
+    "status": "active",
+    "subscriberEmail": "ama@example.com",
+    "currentPeriodStart": "2026-11-30T10:00:00.000Z",
+    "currentPeriodEnd": "2026-12-30T10:00:00.000Z",
+    "nextBillingAt": "2026-12-30T10:00:00.000Z",
+    "trialEndsAt": null,
+    "createdAt": "2026-11-30T09:58:00.000Z",
+    "environment": "LIVE"
+  }
+}
+```
+
+`subscription.payment_received` and `subscription.renewed` carry the payment: `paymentId`, `amount`, `currency`, `periodStart`, `periodEnd`, `transactionId`.
 
 ### Ramp events
 
@@ -76,8 +151,16 @@ LIVE buys and sells send:
 |-------|------|
 | `ramp.created` | The order is open: the bank account to pay is ready, or the MoMo prompt was sent (or failed, with `payment.prompt_error`). |
 | `ramp.status_updated` | The order changed. Read `data.status`. |
+| `ramp.payment_received` | Buy: the fiat payment is confirmed. Sell: the crypto deposit is confirmed. |
+| `ramp.completed` | Buy: crypto delivered to the wallet. Sell: fiat paid out. |
+| `ramp.failed` | The order failed. |
+| `ramp.cancelled` | The order was cancelled. |
+| `ramp.expired` | No payment or deposit arrived in time. |
+| `ramp.refunded` | The customer's payment or deposit was returned. |
 
-On a `v2` endpoint, `data` is the order as `GET /v2/buys/{reference}` returns it. NGN bank buy:
+An order that ends without completing sends one of `ramp.failed`, `ramp.cancelled`, `ramp.expired` or `ramp.refunded`. A late payment can still follow with `ramp.payment_received` and `ramp.completed`.
+
+Every `ramp.*` event carries the order. On a `v2` endpoint, `data` is the order as `GET /v2/buys/{reference}` returns it. NGN bank buy:
 
 ```json
 {
