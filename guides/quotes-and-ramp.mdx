@@ -16,7 +16,8 @@ Quote with **`POST /v2/quotes`**, then execute with **`POST /v2/buys`** or **`PO
 
 - **Signed quotes.** `POST /v2/quotes` must carry `Morapay-Key`, `Morapay-Timestamp` and `Morapay-Signature` ([Signing requests](/getting-started/authentication#signing-requests)). Unsigned calls get `401` `auth.unauthorized` "Sign this request with your API key." The quote belongs to your business; another business's buy or sell cannot use it (`403` `auth.forbidden`).
 - **LIVE verification.** LIVE buys and sells need at least one business owner with completed identity verification (KYC). KYB is optional and raises limits. Otherwise: `403` [`account.verification_required`](/errors/codes/account-verification-required).
-- **Rails.** `rail` is `momo` (GHS mobile money) or `bank` (GHS or NGN bank). `country` is `GH` or `NG`.
+- **Rails.** `rail` is `momo` (GHS mobile money; `mobile_money` also accepted) or `bank` (GHS or NGN bank). `country` is `GH` or `NG`; omitted, it follows the currency.
+- **LIVE only.** Buys and sells need a LIVE key. TEST keys can quote; a TEST buy or sell gets `403` `auth.forbidden` with issue `live_only`.
 
 ## Limits
 
@@ -95,7 +96,6 @@ const quote = await morapay.quotes.create({
   "data": {
     "quote_id": "0b7f3c52-6a1e-4f7e-9d35-2c1f4a8e9b10",
     "expires_at": "2026-11-29T12:05:00.000Z",
-    "provider": "quidax",
     "direction": "buy",
     "pay": { "currency": "GHS", "amount": "100.00" },
     "receive": { "currency": "USDC", "amount": "7.486200" },
@@ -146,17 +146,84 @@ const buy = await morapay.buys.create(
   "data": {
     "id": "c1d2e3f4-0000-4000-8000-000000000001",
     "reference": "mr_8842",
-    "provider": "quidax",
     "direction": "buy",
     "status": "pending",
     "pay": { "currency": "GHS", "amount": "100.00" },
-    "receive": { "currency": "USDC", "amount": "7.486200" }
+    "receive": { "currency": "USDC", "amount": "7.486200" },
+    "payment": {
+      "method": "mobile_money",
+      "prompt_sent": true,
+      "prompt_error": null,
+      "requires_otp": false,
+      "instructions": "Approve the MoMo prompt on your phone.",
+      "fallback_steps": ["Dial *170#", "Choose 6 (My Wallet)", "Choose 3 (My Approvals)"],
+      "bank_deposit": null
+    }
   },
   "meta": { "request_id": "req_1" }
 }
 ```
 
 `status`: `pending`, `succeeded`, `failed` or `unknown`. Read and cancel with `reference`.
+
+`payment` says how the customer pays. Mobile money: `prompt_sent` is `false` when no prompt went out (`prompt_error` says why); the customer can approve with `fallback_steps`. Bank (NGN): transfer `bank_deposit.amount` to `bank_deposit`.
+
+NGN bank buy (`payment_method: "bank"`, or omit it on a `bank` quote):
+
+```json 201 Created
+{
+  "data": {
+    "id": "8f0c2a4e-5b1d-4c3e-9a7f-2d6e8b0c1a3f",
+    "reference": "morapay_io_ngn_7Hk2Qp",
+    "direction": "buy",
+    "status": "pending",
+    "pay": { "currency": "NGN", "amount": "20000" },
+    "receive": { "currency": "USDC", "amount": "12.31" },
+    "payment": {
+      "method": "bank",
+      "prompt_sent": null,
+      "prompt_error": null,
+      "requires_otp": false,
+      "instructions": "Customer should send the exact amount to the bank account below.",
+      "fallback_steps": [],
+      "bank_deposit": {
+        "bank_name": "Wema Bank",
+        "account_number": "7821094456",
+        "account_name": "ADA OBI",
+        "amount": "20000",
+        "reference": "BANK_ACCOUNT_k8Yt2",
+        "expires_at": "2026-11-30T12:30:00.000Z"
+      }
+    }
+  },
+  "meta": { "request_id": "req_4" }
+}
+```
+
+`GET /v2/buys/{reference}` returns the same `payment`, including `bank_deposit`. On reads `prompt_sent` is `null`.
+
+## Errors
+
+Refusals carry the reason in `error.details`:
+
+```json 409 Conflict
+{
+  "error": {
+    "code": "resource.conflict",
+    "message": "The request conflicts with the current state.",
+    "details": [{ "field": "quote_id", "code": "quote_repriced", "message": "Quote repriced. Request a new quote." }]
+  },
+  "meta": { "request_id": "req_2" }
+}
+```
+
+| `details[].code` | Do |
+|------------------|----|
+| `quote_repriced` | Request a new quote. |
+| `quote_not_found` | Quote expired (5 minutes) or used. Request a new quote. |
+| `amount_out_of_range` | Use an amount in the range in `message`. |
+| `live_only` | Use a LIVE key. |
+| `invalid_value` | Fix the field in `details[].field`. |
 
 ## Start a sell
 
@@ -172,4 +239,4 @@ curl -s "https://api.morapay.io/v2/rates?direction=buy&pay_currency=GHS&receive_
 
 ## Webhooks
 
-LIVE ramp orders send `ramp.created` and `ramp.status_updated` ([Webhooks](/developer-tools/webhooks)). `data` carries payment instructions (`payment`) and, for sells, the deposit address (`deposit`).
+LIVE ramp orders send `ramp.created` and `ramp.status_updated`. Subscribe in the dashboard (Developers > Webhooks) with webhook version `v2`: `data` is then the same body as `GET /v2/buys/{reference}` or `GET /v2/sells/{reference}`, including `payment.bank_deposit` for bank buys. See [Webhooks](/developer-tools/webhooks#ramp-events).
