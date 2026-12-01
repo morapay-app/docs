@@ -1,0 +1,67 @@
+---
+title: "Crypto payouts"
+description: "Pay out USDC or USDT from your balance."
+---
+
+Send USDC or USDT from your balance to a saved crypto wallet recipient. Add wallets in the dashboard.
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| `POST` | `/v2/crypto-payouts` | Create a payout |
+| `GET` | `/v2/crypto-payouts/{payout_id}` | Read a payout |
+
+## Create a payout
+
+`Idempotency-Key` is required.
+
+```bash cURL
+curl -s -X POST "https://api.morapay.io/v2/crypto-payouts" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: payout_2026-12-01_9c1d" \
+  -H "Morapay-Key: pk_live_example" \
+  -H "Morapay-Timestamp: $TIMESTAMP" \
+  -H "Morapay-Signature: v1=$SIGNATURE" \
+  -d '{"amount":{"amount":"250.00","currency":"USDC"},"network":"BASE","recipient_id":"rcp_5f0c8a1e2b3d4c5e6f708192a3b4c5d6"}'
+```
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| `amount` | Yes | `USDC` or `USDT`, up to 2 decimals. |
+| `network` | Yes | Must match the recipient's network. |
+| `recipient_id` | Yes | A crypto wallet recipient. |
+
+<ResponseExample>
+
+```json Payout created
+{
+  "data": {
+    "id": "pay_5f0c8a1e2b3d4c5e6f708192a3b4c5d6",
+    "status": "scheduled",
+    "network": "BASE",
+    "amount": { "currency": "USDC", "amount": "250.00" },
+    "fee": { "currency": "USDC", "amount": "0.00" },
+    "recipient_id": "rcp_5f0c8a1e2b3d4c5e6f708192a3b4c5d6",
+    "address": "0x9B2c…4e1A",
+    "tx_hash": null,
+    "created_at": "2026-12-01T10:00:00.000Z"
+  },
+  "meta": { "request_id": "req_1733047200000_b" }
+}
+```
+
+</ResponseExample>
+
+The amount is taken from your balance when the payout is created. If the payout fails, it is returned.
+
+## Statuses
+
+| Status | Meaning |
+|--------|---------|
+| `scheduled` | Queued. |
+| `processing` | Sending. |
+| `paid` | Sent. `tx_hash` is set. |
+| `failed` | Not sent. The amount is back in your balance. |
+
+## Webhooks
+
+Crypto payouts send the `payout.status_updated`, `payout.completed` and `payout.failed` events. See [Webhooks](/developer-tools/webhooks).
