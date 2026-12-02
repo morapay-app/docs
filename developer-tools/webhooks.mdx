@@ -108,6 +108,17 @@ Transaction events do not include an amount or currency.
 }
 ```
 
+### Crypto collections
+
+| Event | When |
+|-------|------|
+| `crypto_collection.status_updated` | Each change. |
+| `crypto_collection.completed` | Paid to your balance, or sent to your payout wallet. |
+| `crypto_collection.forwarded` | The net amount was sent to your payout wallet. |
+| `crypto_collection.expired` | The collection expired unpaid. |
+
+`data` is the [collection](/guides/crypto-collections) with `"object": "crypto_collection"`. Crypto payouts send the payout events above.
+
 ### Subscriptions
 
 | Event | When |

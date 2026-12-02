@@ -126,7 +126,9 @@
               "guides/quotes-and-ramp",
               "guides/payment-links",
               "guides/checkouts-and-payments",
-              "guides/payouts"
+              "guides/payouts",
+              "guides/crypto-collections",
+              "guides/crypto-payouts"
             ]
           },
           {
