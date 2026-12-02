@@ -4543,7 +4543,7 @@
                     "type": "integer"
                   },
                   "network": {
-                    "description": "Network code, e.g. BASE, ETHEREUM, BNB, POLYGON, ARBITRUM, OPTIMISM, CELO.",
+                    "description": "Network code: BASE, ETHEREUM, BNB, POLYGON, ARBITRUM, OPTIMISM, AVALANCHE.",
                     "maxLength": 32,
                     "minLength": 2,
                     "type": "string"
