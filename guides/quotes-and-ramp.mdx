@@ -10,7 +10,7 @@ Quote with **`POST /v2/quotes`**, then execute with **`POST /v2/buys`** or **`PO
 1. `POST /v2/quotes`: signed. Returns `quote_id`, valid 5 minutes, usable once.
 2. `POST /v2/buys` or `POST /v2/sells`: signed, `Idempotency-Key` required. Pass `quote_id`.
 3. `GET /v2/buys/{reference}` or `GET /v2/sells/{reference}`: status, or use [webhooks](#webhooks).
-4. `POST /v2/buys/{reference}/cancel` or `POST /v2/sells/{reference}/cancel`: while unpaid.
+4. `POST /v2/buys/{reference}/cancel` or `POST /v2/sells/{reference}/cancel`: while unpaid. `Idempotency-Key` required.
 
 ## Requirements
 
@@ -25,7 +25,9 @@ Quote with **`POST /v2/quotes`**, then execute with **`POST /v2/buys`** or **`PO
 |-----------|----------|-----|-----|
 | Buy | GHS, mobile money | 50 GHS | 2,900 GHS |
 | Buy | NGN | 3,000 NGN | 5,000,000 NGN |
-| Sell | USDC → GHS / NGN | 4 USDC | 7,000 USDC |
+| Sell | USDC or USDT → GHS / NGN | 4 | 7,000 |
+
+Other sell tokens are checked on the USDC they convert to. Your business may have its own range. A quote outside the live range is refused with `amount_out_of_range` and the range in `message`.
 
 Fees are included in the quoted `receive.amount`; there is no separate fee line.
 
@@ -49,6 +51,12 @@ Set `network_asset` on the quote as `<CHAIN>_<TOKEN>`. The quoted chain is the c
 | `BITCOIN_BTC` | Bitcoin |
 
 Other chain codes: `CRONOS`, `MONAD`, `FANTOM`, `ZKSYNC`, `SCROLL`, `LINEA`, `BLAST`, `SUI`. The token must be offered on that chain for the direction. USDC on Tron is not supported. Unknown or reversed values (`USDC_BASE`) get `400` [`money.unsupported_asset`](/errors/codes/money-unsupported-asset). `destination_wallet` must be an address on the quoted chain.
+
+**Buys** always quote `receive_currency: "USDC"`; `network_asset` picks the chain and token delivered. The quote's `receive.amount` is that USDC. On any `network_asset` other than `BASE_USDC`, the buy's `receive` is the estimated amount of the delivered token after network costs, and becomes the delivered amount when delivery completes.
+
+**Sells** pay in the `network_asset` token: `pay.currency` `USDC` or `USDT`, or the listed token itself (`BNB_MILAN` pays `MILAN`).
+
+An asset can sometimes be quoted while buys or sells of it are off. The buy or sell then answers `400` `money.unsupported_asset`.
 
 ## Create a quote
 
@@ -202,6 +210,15 @@ NGN bank buy (`payment_method: "bank"`, or omit it on a `bank` quote):
 
 `GET /v2/buys/{reference}` returns the same `payment`, including `bank_deposit`. On reads `prompt_sent` is `null`.
 
+### Payment OTP
+
+When `payment.requires_otp` is `true`, send the code the customer received. `Idempotency-Key` required. The response is the buy.
+
+```bash
+POST /v2/buys/{reference}/otp
+{"otp":"123456"}
+```
+
 ## Errors
 
 Refusals carry the reason in `error.details`:
@@ -217,17 +234,62 @@ Refusals carry the reason in `error.details`:
 }
 ```
 
-| `details[].code` | Do |
-|------------------|----|
-| `quote_repriced` | Request a new quote. |
-| `quote_not_found` | Quote expired (5 minutes) or used. Request a new quote. |
-| `amount_out_of_range` | Use an amount in the range in `message`. |
-| `live_only` | Use a LIVE key. |
-| `invalid_value` | Fix the field in `details[].field`. |
+| Status | `details[].code` | Do |
+|--------|------------------|----|
+| 409 | `quote_repriced` | Request a new quote. |
+| 503 | `pricing_unavailable` | Retry the same `quote_id` shortly. |
+| 404 | `quote_not_found` | Quote expired (5 minutes) or used. Request a new quote. |
+| 403 | `quote_not_yours` | Use a quote from your own business. |
+| 400 | `wrong_direction` | Use a buy quote for `/v2/buys`, a sell quote for `/v2/sells`. |
+| 400 | `amount_out_of_range` | Use an amount in the range in `message`. |
+| 422 | `quote_unavailable` | The amount is too low to trade this token. Use a higher amount. |
+| 403 | `live_only` | Use a LIVE key. |
+| 422 | `invalid_value` | Fix the field in `details[].field`. |
+| 422 | `order_rejected` | The order was refused; `message` says why. |
+| any | `order_created` | An order was opened before the refusal; `message` names its reference. |
+
+`503` [`api.service_unavailable`](/errors/codes/api-service-unavailable) without details is a temporary outage: retry with the same `Idempotency-Key`.
 
 ## Start a sell
 
-Quote with `direction: "sell"`, `pay` in crypto (e.g. `{"currency":"USDC","amount":"25"}`) and `receive_currency` `GHS` or `NGN`. Then `POST /v2/sells` with `quote_id` and the payout account: `bank_code` + `account_number`, or `phone_number` + `network_provider` for mobile money.
+Quote with `direction: "sell"`, `pay` in crypto (e.g. `{"currency":"USDC","amount":"25"}`) and `receive_currency` `GHS` or `NGN`. Then `POST /v2/sells` (`Idempotency-Key` required):
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| `quote_id` | Yes | A sell quote. |
+| `bank_code` | Bank payout | From the [bank list](#bank-codes). |
+| `account_number` | Bank payout | The customer's account. |
+| `phone_number` | MoMo payout | GHS only. |
+| `network_provider` | MoMo payout | `MTN`, `VODAFONE` (Telecel), `AIRTEL` or `TIGO`. |
+| `refund_address` | `TRON_*` sells | Your Tron address for refunds. |
+
+The sell's `deposit` says where the customer sends the crypto: `address`, `network`, `asset`, exact `amount`, `memo` and `destination_tag` (send them when set), and `expires_at`. It is `null` until the order has an address.
+
+### Bank codes
+
+`bank_code` comes from the public bank list (no signature):
+
+```bash
+curl -s "https://api.morapay.io/api/public/ramp/banks?currency=ngn"
+```
+
+```json
+{
+  "success": true,
+  "data": {
+    "currency": "ngn",
+    "country": "NG",
+    "institutions": [
+      { "code": "058", "name": "Guaranty Trust Bank", "kind": "bank" },
+      { "code": "090270", "name": "AB Microfinance Bank", "kind": "bank" }
+    ]
+  }
+}
+```
+
+Send `code` as `bank_code`. NGN codes are 3-digit CBN codes for the main banks (e.g. `058` GTBank, `044` Access Bank) and 6-digit NIP codes for the others. Use `currency=ghs` for Ghana banks; for Ghana mobile money send `phone_number` and `network_provider` instead.
+
+`POST /v2/recipients/resolve` checks payout recipients; it does not list banks.
 
 ## Prices without an account
 

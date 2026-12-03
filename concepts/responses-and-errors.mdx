@@ -25,28 +25,22 @@ Base host: `https://api.morapay.io`. This guide applies to `/v2/*` routes only.
 
 ## Success: lists
 
-Paged merchant lists return items inside `data` with pagination metadata:
+Cursor lists (`GET /v2/payouts`, `GET /v2/crypto-collections`) return an array in `data`. Pass `cursor` set to `meta.next_cursor` while `meta.has_more` is `true`:
 
 ```json
 {
-  "data": {
-    "items": [
-      { "id": "lnk_01", "currency": "GHS" },
-      { "id": "lnk_02", "currency": "NGN" }
-    ],
-    "meta": {
-      "page": 1,
-      "limit": 20,
-      "total": 42
-    }
-  },
+  "data": [
+    { "id": "pay_8xk2m9", "status": "pending" }
+  ],
   "meta": {
-    "request_id": "req_1731810000001_b"
+    "request_id": "req_1731810000001_b",
+    "next_cursor": "eyJpZCI6InBheV84eGsybTkifQ",
+    "has_more": true
   }
 }
 ```
 
-Some endpoints use cursor paging (`has_more`, `next_cursor`) instead of `page` / `total`. The OpenAPI response schema is authoritative.
+`GET /v2/links` returns `data.items` with `page`, `limit`, `total` and `has_more`. Other lists return an array in `data`. The OpenAPI response schema is authoritative.
 
 ## Error envelope
 
@@ -82,13 +76,18 @@ Failed responses omit `data`:
 
 | Status | Typical `error.code` |
 |--------|----------------------|
-| `400` | `request.invalid`, `money.invalid_amount`, `money.unsupported_asset`, `idempotency.key_required` |
+| `400` | `request.invalid`, `money.invalid_amount`, `money.unsupported_asset`, `idempotency.key_required`, `idempotency.key_invalid`, `pagination.invalid_cursor` |
 | `401` | `auth.unauthorized` |
 | `403` | `auth.forbidden`, `account.verification_required` |
 | `404` | `resource.not_found` |
+| `410` | `resource.gone` |
+| `413` | `request.payload_too_large` |
+| `415` | `request.unsupported_media_type` |
 | `409` | `resource.conflict`, `idempotency.conflict`, `idempotency.in_progress` |
 | `422` | `request.validation_failed` |
 | `429` | `api.rate_limited` |
+| `500` | `api.internal_error` |
+| `503` | `api.service_unavailable`: temporary. Retry with the same `Idempotency-Key`. |
 
 ## Example: signed call that fails
 
@@ -114,7 +113,7 @@ if (payload.error) {
 </CodeGroup>
 
 <Tip>
-  **GHS buy** quotes below **50.00 GHS** fail validation — check `error.details` and fix amounts before retrying with a new idempotency key when required.
+  An amount outside the range fails with `money.invalid_amount` and an `amount_out_of_range` detail whose `message` gives the range. Fix the amount and send it with a new `Idempotency-Key`.
 </Tip>
 
 Some authentication failures still return the legacy `{ "success": false, "code", "error" }` shape. Handle both; see [Error handling](/errors/error-handling).

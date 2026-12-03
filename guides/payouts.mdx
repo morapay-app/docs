@@ -14,12 +14,14 @@ Schema details (status enums, rail fields, money precision) are in the **API ref
 | `GET` | `/v2/payouts` | List payouts |
 | `POST` | `/v2/payouts` | Create one payout |
 | `GET` | `/v2/payouts/{payout_id}` | Read status |
-| `POST` | `/v2/payouts/{payout_id}/cancel` | Cancel pending |
+| `POST` | `/v2/payouts/{payout_id}/cancel` | Cancel pending (`Idempotency-Key` required) |
 
 ## Schedules & recipients
 
 - **`/v2/schedules`** — `GET` list, `POST` create, `PATCH /v2/schedules/{id}` update, `DELETE` remove.
-- **`/v2/recipients`** — `GET` list, `POST` create, `POST /v2/recipients/resolve` normalize account details, `DELETE /v2/recipients/{recipient_id}`.
+- **`/v2/recipients`** — `GET` list (`data` is an array), `POST` create, `POST /v2/recipients/resolve` check recipient rows, `DELETE /v2/recipients/{recipient_id}`.
+
+Bank recipients need a `bank_code`: see [Bank codes](/reference/banks-and-momo#bank-codes).
 
 ## Create a payout
 
@@ -75,7 +77,9 @@ await fetch("https://api.morapay.io/v2/payouts", {
     "id": "pay_8xk2m9",
     "status": "pending",
     "payout": { "amount": "250.00", "currency": "GHS" },
-    "recipient_id": "rcp_abc123"
+    "recipient_id": "rcp_abc123",
+    "reference": "payroll_row_42",
+    "created_at": "2026-11-17T10:00:00.000Z"
   },
   "meta": { "request_id": "req_1731810000004_e" }
 }
@@ -92,8 +96,8 @@ curl -s "https://api.morapay.io/v2/payouts?limit=20" \
   -H "Morapay-Signature: v1=$SIGNATURE"
 ```
 
-List responses wrap **`data.items`** with **`meta`** (`page`, `limit`, `total`, or cursor fields per OpenAPI).
+`data` is an array. Pass `limit` and, for the next page, `cursor` set to `meta.next_cursor` while `meta.has_more` is `true`.
 
 <Tip>
-  Resolve unknown account numbers once with **`POST /v2/recipients/resolve`** before saving a recipient used for repeat payouts.
+  Check new account details once with **`POST /v2/recipients/resolve`** (`{"currency":"GHS","rows":[...]}`) before saving a recipient used for repeat payouts.
 </Tip>

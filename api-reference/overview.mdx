@@ -28,7 +28,7 @@ See [Authentication](/getting-started/authentication).
 | Outcome | Shape |
 |---------|--------|
 | Success | `{ "data": …, "meta": { "request_id" } }` |
-| List | `{ "data": { "items": […], "meta": { "page", "limit", "total" } } }` |
+| List | `{ "data": […], "meta": { "request_id", "next_cursor", "has_more" } }` (cursor lists); `GET /v2/links` uses `data.items` with `page` |
 | Error | `{ "error": { "code", "message", … }, "meta": { "request_id" } }` |
 
 Details: [Responses and errors](/concepts/responses-and-errors).
@@ -39,10 +39,11 @@ Details: [Responses and errors](/concepts/responses-and-errors).
 |------|--------|--------|
 | Coverage snapshots | [Coverage](/reference/coverage) tables (not separate catalog routes) | Countries, chains, tokens |
 | Quotes & rates | `/v2/quotes` (signed), `/v2/rates` (public) | [Quotes and ramp](/guides/quotes-and-ramp) |
-| Ramp | `/v2/buys`, `/v2/sells` | [Quotes and ramp](/guides/quotes-and-ramp) |
+| Ramp | `/v2/buys` (`/cancel`, `/otp`), `/v2/sells` (`/cancel`) | [Quotes and ramp](/guides/quotes-and-ramp) |
 | Links & checkout | `/v2/links`, `/v2/checkouts`, `/v2/payments/{payment_id}/confirm` | [Payment links](/guides/payment-links), [Checkouts](/guides/checkouts-and-payments) |
 | Payouts | `/v2/payouts`, `/v2/schedules`, `/v2/recipients` | [Payouts](/guides/payouts) |
-| Bridge & swap | `/v2/bridges`, `/v2/swaps`, bridge quotes on `POST /v2/quotes` (`kind: bridge`) | API reference |
+| Crypto | `/v2/crypto-collections`, `/v2/crypto-payouts` | [Crypto collections](/guides/crypto-collections), [Crypto payouts](/guides/crypto-payouts) |
+| Bridge & swap | `/v2/bridges`, `/v2/swaps` (`/{reference}`, `/submitted`, `/confirmed`), `/v2/swaps/crosschain` (`/status`), bridge quotes on `POST /v2/quotes` (`kind: bridge`) | API reference |
 | Merchant account | `/v2/keys`, `/v2/webhooks`, `/v2/transactions`, … | OpenAPI tags `merchant_*` |
 | System | `GET /v2/health` | [Environments](/getting-started/environments) |
 
