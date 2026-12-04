@@ -10,6 +10,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const target = path.join(here, "..", "openapi", "v2.openapi.json");
 
 const HIDDEN_PREFIXES = [
+  "/v2/admin",
   "/v2/batches",
   "/v2/claims",
   "/v2/requests",
@@ -21,6 +22,7 @@ const HIDDEN_PREFIXES = [
 ];
 
 const HIDDEN_TAGS = new Set([
+  "admin",
   "batches",
   "merchant_claims",
   "merchant_plans",
@@ -29,11 +31,17 @@ const HIDDEN_TAGS = new Set([
   "claims",
 ]);
 
+/** Operations Core serves that api.morapay.io does not relay. */
+const HIDDEN_OPERATIONS = new Set(["put /v2/crypto-collections/settings"]);
+
 const doc = JSON.parse(readFileSync(target, "utf8"));
 
 const paths = {};
 for (const [route, value] of Object.entries(doc.paths ?? {})) {
   if (HIDDEN_PREFIXES.some((p) => route === p || route.startsWith(p))) continue;
+  for (const method of Object.keys(value)) {
+    if (HIDDEN_OPERATIONS.has(`${method} ${route}`)) delete value[method];
+  }
   paths[route] = value;
 }
 doc.paths = paths;

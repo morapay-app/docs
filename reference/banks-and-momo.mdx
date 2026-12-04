@@ -32,24 +32,21 @@ Merchant **withdrawals** and **payout** recipients settle to local rails.
 | KES | Airtel Kenya |
 | KES | Telkom Kenya |
 
-<Note>MoMo list shown from platform defaults. Sync catalog for the live operator list.</Note>
+For ramp sells, `network_provider` is `MTN`, `VODAFONE` (Telecel), `AIRTEL` or `TIGO` (AirtelTigo).
 
-## Banks by market
+## Bank codes
 
-Bank lists are synced per market. Run `pnpm sync:providers` in `core/` to refresh the catalog snapshot, then re-export docs coverage.
-
-Resolve a bank or MoMo account for payouts (signed):
+Get `bank_code` values from the public bank list (no signature):
 
 ```bash
-curl -s "https://api.morapay.io/v2/recipients/resolve?type=bank&country=GH" \
-  -H "Morapay-Key: pk_test_example" \
-  -H "Morapay-Timestamp: $TIMESTAMP" \
-  -H "Morapay-Signature: v1=$SIGNATURE"
+curl -s "https://api.morapay.io/api/public/ramp/banks?currency=ngn"
 ```
 
-Country and institution tables on this page come from the docs coverage export. There is no `GET /v2/catalog/*` route in the merchant OpenAPI.
+Each entry in `data.institutions` has `code`, `name` and `kind` (`bank` or `mobile_money`). Send `code` as `bank_code`. NGN codes are 3-digit CBN codes for the main banks (e.g. `058` GTBank, `044` Access Bank) and 6-digit NIP codes for the others. Use `currency=ghs` for Ghana.
 
-Payout field shapes are in the **API reference** (`/v2/recipients`, `/v2/payouts`).
+`POST /v2/recipients/resolve` (signed) checks recipient rows before you save or pay them. It does not list banks.
+
+Field shapes are in the **API reference** (`/v2/recipients`, `/v2/payouts`, `/v2/sells`).
 
 ## Related
 

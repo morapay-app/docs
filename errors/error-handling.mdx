@@ -66,6 +66,12 @@ const requestId = payload?.meta?.request_id ?? payload?.requestId;
 | [`idempotency.conflict`](/errors/codes/idempotency-conflict) | 409 | Key reused with a different body |
 | [`idempotency.in_progress`](/errors/codes/idempotency-in-progress) | 409 | First request still running |
 | [`resource.gone`](/errors/codes/resource-gone) | 410 | Retired route |
+| [`api.service_unavailable`](/errors/codes/api-service-unavailable) | 503 | Temporary. Retry with the same `Idempotency-Key` |
+| `pagination.invalid_cursor` | 400 | Bad `cursor`; use `meta.next_cursor` as returned |
+| `request.payload_too_large` | 413 | Body too large |
+| `request.unsupported_media_type` | 415 | Send `Content-Type: application/json` |
+
+On buys and sells, `error.details[].code` says what to do: see [Quotes and ramp errors](/guides/quotes-and-ramp#errors).
 
 ## Rate limits
 
