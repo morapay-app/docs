@@ -825,9 +825,10 @@
                 "type": "string"
               },
               "currency": {
-                "maxLength": 8,
-                "minLength": 3,
-                "pattern": "^[A-Za-z]{3,8}$",
+                "description": "USDC, USDT or XLM; or, for a same-chain EVM swap, the chain's native coin (BNB, ETH, POL, AVAX, ...) or a listed token symbol. Must name the asset that from.token / to.token identifies.",
+                "maxLength": 16,
+                "minLength": 2,
+                "pattern": "^[A-Za-z][A-Za-z0-9]{1,15}$",
                 "type": "string"
               }
             },
@@ -847,9 +848,10 @@
                 "type": "string"
               },
               "currency": {
-                "maxLength": 8,
-                "minLength": 3,
-                "pattern": "^[A-Za-z]{3,8}$",
+                "description": "USDC, USDT or XLM; or, for a same-chain EVM swap, the chain's native coin (BNB, ETH, POL, AVAX, ...) or a listed token symbol. Must name the asset that from.token / to.token identifies.",
+                "maxLength": 16,
+                "minLength": 2,
+                "pattern": "^[A-Za-z][A-Za-z0-9]{1,15}$",
                 "type": "string"
               }
             },
@@ -869,9 +871,10 @@
                 "type": "string"
               },
               "currency": {
-                "maxLength": 8,
-                "minLength": 3,
-                "pattern": "^[A-Za-z]{3,8}$",
+                "description": "USDC, USDT or XLM; or, for a same-chain EVM swap, the chain's native coin (BNB, ETH, POL, AVAX, ...) or a listed token symbol. Must name the asset that from.token / to.token identifies.",
+                "maxLength": 16,
+                "minLength": 2,
+                "pattern": "^[A-Za-z][A-Za-z0-9]{1,15}$",
                 "type": "string"
               }
             },
@@ -1025,9 +1028,10 @@
                               "type": "string"
                             },
                             "currency": {
-                              "maxLength": 8,
-                              "minLength": 3,
-                              "pattern": "^[A-Za-z]{3,8}$",
+                              "description": "USDC, USDT or XLM; or, for a same-chain EVM swap, the chain's native coin (BNB, ETH, POL, AVAX, ...) or a listed token symbol. Must name the asset that from.token / to.token identifies.",
+                              "maxLength": 16,
+                              "minLength": 2,
+                              "pattern": "^[A-Za-z][A-Za-z0-9]{1,15}$",
                               "type": "string"
                             }
                           },
@@ -20744,9 +20748,10 @@
                         "type": "string"
                       },
                       "currency": {
-                        "maxLength": 8,
-                        "minLength": 3,
-                        "pattern": "^[A-Za-z]{3,8}$",
+                        "description": "USDC, USDT or XLM; or, for a same-chain EVM swap, the chain's native coin (BNB, ETH, POL, AVAX, ...) or a listed token symbol. Must name the asset that from.token / to.token identifies.",
+                        "maxLength": 16,
+                        "minLength": 2,
+                        "pattern": "^[A-Za-z][A-Za-z0-9]{1,15}$",
                         "type": "string"
                       }
                     },
@@ -20757,9 +20762,10 @@
                     "type": "object"
                   },
                   "receive_currency": {
-                    "maxLength": 8,
-                    "minLength": 3,
-                    "pattern": "^[A-Za-z]{3,8}$",
+                    "description": "USDC, USDT or XLM; or, for a same-chain EVM swap, the chain's native coin (BNB, ETH, POL, AVAX, ...) or a listed token symbol. Must name the asset that from.token / to.token identifies.",
+                    "maxLength": 16,
+                    "minLength": 2,
+                    "pattern": "^[A-Za-z][A-Za-z0-9]{1,15}$",
                     "type": "string"
                   },
                   "slippage_bps": {

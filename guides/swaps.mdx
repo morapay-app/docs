@@ -1,0 +1,155 @@
+---
+title: "Swaps"
+description: "Swap tokens from your user's own wallet."
+---
+
+Prepare a swap, have the user's wallet sign the returned transactions, then report the hash. Funds never leave the user's wallet except through the transactions they sign.
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| `POST` | `/v2/swaps` | Prepare a swap |
+| `GET` | `/v2/swaps/{reference}` | Read a swap |
+| `POST` | `/v2/swaps/{reference}/submitted` | Report the broadcast hash |
+| `POST` | `/v2/swaps/{reference}/confirmed` | Confirm the swap |
+
+## Assets
+
+`from.token` and `to.token` identify the asset. `pay.currency` and `receive_currency` must be that asset's symbol.
+
+| Asset | `token` | `currency` | Decimals |
+|-------|---------|------------|----------|
+| USDC, USDT | Symbol or contract address | `USDC`, `USDT` | 6 |
+| XLM (Stellar) | `XLM` | `XLM` | 7 |
+| Native coin | Symbol (`BNB`, `ETH`, `POL`, `AVAX`, ...) or `0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE` | The coin's symbol | Token's decimals |
+| Listed token | Symbol or contract address | The token's symbol | Token's decimals |
+
+- Native coins and listed tokens: same-chain EVM swaps only (`from.chain_id` equals `to.chain_id`).
+- A token that is not listed on that chain is refused with `money.unsupported_asset`.
+- `pay.amount` may not have more decimal places than the token.
+- Amounts in responses use the asset's decimals.
+
+## Prepare a swap
+
+```bash cURL
+curl -s -X POST "https://api.morapay.io/v2/swaps" \
+  -H "Content-Type: application/json" \
+  -H "Morapay-Key: pk_live_example" \
+  -H "Morapay-Timestamp: $TIMESTAMP" \
+  -H "Morapay-Signature: v1=$SIGNATURE" \
+  -d '{"pay":{"currency":"BNB","amount":"0.05"},"receive_currency":"USDT","rail":"aggregator","from":{"chain_id":56,"token":"BNB","address":"0x3c9a1f7e5b2d4c6e8a0b1d3f5e7c9a2b4d6f8e01"},"to":{"chain_id":56,"token":"USDT"}}'
+```
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| `pay` | Yes | Currency and amount the user pays. |
+| `receive_currency` | Yes | Symbol of `to.token`. |
+| `rail` | Yes | `aggregator`. |
+| `from` | Yes | Chain, token and the user's wallet. |
+| `to` | Yes | Chain and token. `address` defaults to `from.address`. |
+| `slippage_bps` | No | 1 to 1000. Default 50. |
+
+<ResponseExample>
+
+```json Native BNB to USDT
+{
+  "data": {
+    "reference": "s3f9c1a7e0b2d4c6e8f0a1b3c5d7e9f02",
+    "status": "quoted",
+    "expires_at": "2026-12-04T10:15:30.000Z",
+    "pay": { "currency": "BNB", "amount": "0.050000000000000000" },
+    "receive": { "currency": "USDT", "amount": "24.468774" },
+    "receive_min": { "currency": "USDT", "amount": "24.346430" },
+    "slippage_bps": 50,
+    "from": { "chain_id": 56, "token": "BNB", "address": "0x3c9a1f7e5b2d4c6e8a0b1d3f5e7c9a2b4d6f8e01" },
+    "to": { "chain_id": 56, "token": "USDT", "address": "0x3c9a1f7e5b2d4c6e8a0b1d3f5e7c9a2b4d6f8e01" },
+    "signing": [
+      {
+        "kind": "swap",
+        "chain": "evm",
+        "chain_id": 56,
+        "transaction": {
+          "to": "0x5b2e7c9a1d4f6e8b0a3c5d7e9f1a2b4c6d8e0f13",
+          "data": "0x4630a0d8...",
+          "value": "49750000000000000",
+          "chain_id": 56,
+          "gas": "300000"
+        }
+      },
+      {
+        "kind": "fee",
+        "chain": "evm",
+        "chain_id": 56,
+        "amount": { "currency": "BNB", "amount": "0.000250000000000000" },
+        "transaction": {
+          "to": "0x6d1e3b5a7c9f2e4d6b8a0c1e3f5d7b9a2c4e6f80",
+          "data": "0x",
+          "value": "250000000000000",
+          "chain_id": 56
+        }
+      }
+    ],
+    "tx_hash": null
+  },
+  "meta": { "request_id": "req_..." }
+}
+```
+
+</ResponseExample>
+
+## Sign
+
+Send each `signing` item from `from.address`, in order, before `expires_at`.
+
+| `kind` | What to do |
+|--------|------------|
+| `permit` | Sign `typed_data` (EIP-712). |
+| `approve` | Send `transaction`. Present when paying in a token. |
+| `swap` | Send `transaction`. `value` is in wei (decimal string). |
+| `fee` | Send `transaction`. |
+
+- Paying in a native coin: no `approve`; the `swap` transaction carries the amount as `value`.
+- Paying in a token: `approve` comes first and the `swap` transaction's `value` is `0`.
+- Send `to`, `data` and `value` exactly as returned.
+
+## Report and confirm
+
+```bash cURL
+curl -s -X POST "https://api.morapay.io/v2/swaps/s3f9c1a7e0b2d4c6e8f0a1b3c5d7e9f02/confirmed" \
+  -H "Content-Type: application/json" \
+  -H "Morapay-Key: pk_live_example" \
+  -H "Morapay-Timestamp: $TIMESTAMP" \
+  -H "Morapay-Signature: v1=$SIGNATURE" \
+  -d '{"tx_hash":"0x9a6c2f1e4b7d8a0c3e5f7a9b1d2c4e6f8a0b2c4d6e8f0a1b3c5d7e9f0a1b2c3d"}'
+```
+
+`tx_hash` is the `swap` transaction's hash. On an EVM swap on one chain, the status comes from the chain:
+
+| `status` | Meaning |
+|----------|---------|
+| `submitted` | Not mined yet. `GET /v2/swaps/{reference}` updates it. |
+| `confirmed` | The swap succeeded. |
+| `failed` | The swap transaction reverted. |
+
+A hash that is not this swap's transaction from `from.address` is refused with `request.validation_failed` on `tx_hash`.
+
+## Errors
+
+| Code | When |
+|------|------|
+| `money.unsupported_asset` | The token is not listed on that chain, or does not match the currency. |
+| `money.invalid_amount` | Too many decimal places, or outside the swap's limits. `details` names `pay.amount` and the limit. |
+| `resource.conflict` | The swap expired, failed, or has another hash. |
+| `api.service_unavailable` | No route right now. Try again. |
+
+```json Below a minimum
+{
+  "error": {
+    "code": "money.invalid_amount",
+    "message": "Enter a valid amount.",
+    "details": [
+      { "field": "pay.amount", "code": "amount_out_of_range", "message": "Minimum swap amount is 250 MILAN" }
+    ]
+  },
+  "meta": { "request_id": "req_..." }
+}
+```

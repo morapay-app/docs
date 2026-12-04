@@ -125,6 +125,7 @@
             "pages": [
               "guides/quotes-and-ramp",
               "guides/fiat-transfers",
+              "guides/swaps",
               "guides/payment-links",
               "guides/checkouts-and-payments",
               "guides/payouts",
