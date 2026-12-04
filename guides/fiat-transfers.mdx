@@ -1,0 +1,126 @@
+---
+title: "NGN ↔ GHS transfers"
+description: "Send Naira to a Ghana mobile money wallet, or Cedis to a Nigerian bank account."
+---
+
+Quote with **`POST /v2/transfers/quotes`**, start with **`POST /v2/transfers`**, then read **`GET /v2/transfers/{reference}`**. Base URL: `https://api.morapay.io`. All three are signed ([Signing requests](/getting-started/authentication#signing-requests)) and need a key with payout access.
+
+| Direction | Payer pays | Recipient gets |
+|-----------|------------|----------------|
+| `NGN_TO_GHS` | NGN bank transfer | GHS mobile money |
+| `GHS_TO_NGN` | GHS mobile money | NGN bank account |
+
+## Requirements
+
+- **LIVE only.** TEST keys can quote. A TEST transfer gets `403` `auth.forbidden` with issue `live_only`.
+- **Verification.** Same as buys and sells: `403` [`account.verification_required`](/errors/codes/account-verification-required) until a business owner completes KYC.
+- **Idempotency.** `POST /v2/transfers` needs an `Idempotency-Key`. Retry with the same key and body to get the same answer.
+
+## Limits
+
+The range is stated in the pay currency and depends on the current price. A refusal says it, e.g. `Minimum amount is 6,000 NGN`.
+
+| Pay | Min (approx.) | Max |
+|-----|---------------|-----|
+| NGN | 6,000 NGN | 5,000,000 NGN, or 7,000 USDC worth |
+| GHS | 54 GHS | 2,900 GHS |
+
+## Quote
+
+```json Request
+POST /v2/transfers/quotes
+{ "pay": { "currency": "NGN", "amount": "30000" }, "receive_currency": "GHS" }
+```
+
+```json 200 OK
+{
+  "data": {
+    "quote_id": "4f3c2a9e-7b1d-4c55-9a0e-2d6b8f1e3c70",
+    "expires_at": "2026-12-04T10:05:00.000Z",
+    "direction": "NGN_TO_GHS",
+    "pay": { "currency": "NGN", "amount": "30000.00" },
+    "receive": { "currency": "GHS", "amount": "234.87" },
+    "rate": "0.007829"
+  },
+  "meta": { "request_id": "req_1" }
+}
+```
+
+A quote is valid for 5 minutes, can be used once, and only by your business. `receive.amount` already includes fees.
+
+## Start
+
+`payer.name` is required. The other fields depend on the direction:
+
+| Direction | `payer` | `recipient` |
+|-----------|---------|-------------|
+| `NGN_TO_GHS` | `name` | `name`, `phone_number`, `network_provider` (`MTN`, `TELECEL`, `AIRTELTIGO`) |
+| `GHS_TO_NGN` | `name`, `phone_number`, `network_provider` | `name`, `bank_code`, `account_number` (10 digits) |
+
+The recipient's name must match the account holder.
+
+```json Request
+POST /v2/transfers
+Idempotency-Key: tr_2026_12_04_a
+{
+  "quote_id": "4f3c2a9e-7b1d-4c55-9a0e-2d6b8f1e3c70",
+  "payer": { "name": "Ada Obi" },
+  "recipient": { "name": "Ama Serwaa", "phone_number": "0245839172", "network_provider": "MTN" }
+}
+```
+
+```json 201 Created
+{
+  "data": {
+    "reference": "mp_6f0e1c2d9a",
+    "direction": "NGN_TO_GHS",
+    "status": "awaiting_payment",
+    "pay": { "currency": "NGN", "amount": "30000.00" },
+    "receive": { "currency": "GHS", "amount": "234.87" },
+    "payment": {
+      "method": "bank_transfer",
+      "instructions": "Transfer the exact amount to this account.",
+      "bank_deposit": {
+        "bank_name": "Wema Bank",
+        "account_number": "7012345678",
+        "account_name": "Morapay / Ada Obi",
+        "amount": "30000.00",
+        "reference": null,
+        "expires_at": "2026-12-04T10:30:00.000Z"
+      },
+      "mobile_money": null
+    },
+    "failure_reason": null,
+    "created_at": "2026-12-04T10:00:12.000Z"
+  },
+  "meta": { "request_id": "req_2" }
+}
+```
+
+For `GHS_TO_NGN`, `payment.method` is `mobile_money` and the payer gets a prompt on their phone: `"mobile_money": { "phone_number": "0245839172", "prompt_sent": true }`.
+
+## Status
+
+`GET /v2/transfers/{reference}` returns the same body. `payment` is shown only while `awaiting_payment`.
+
+| `status` | Meaning |
+|----------|---------|
+| `awaiting_payment` | Waiting for the payer. |
+| `processing` | Payment received, payout under way. |
+| `completed` | Recipient paid. `receive.amount` is the amount sent. |
+| `failed` | Not completed. See `failure_reason`. |
+
+## Errors
+
+| Status | `details[].code` | Do |
+|--------|------------------|----|
+| 400 | `amount_out_of_range` | Use an amount in the range in `message`. |
+| 400 | `unavailable` | That currency is off for your business. |
+| 404 | `quote_not_found` | Quote expired or used. Request a new one. |
+| 409 | `quote_repriced` | Request a new quote. |
+| 422 | `name_mismatch`, `account_unverified`, `invalid_value` | Fix the field in `details[].field`. |
+| 503 | `pricing_unavailable`, `deposit_unavailable` | Try again with the same `Idempotency-Key`. The quote is still valid. |
+
+## Webhooks
+
+Subscribe to `transfer.created` and `transfer.status_updated` with webhook version `v2`. `data` is the body of `GET /v2/transfers/{reference}`.
