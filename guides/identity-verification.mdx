@@ -1,0 +1,22 @@
+---
+title: "Identity verification"
+description: "Start a hosted KYC or KYB session and read it back by its session_id."
+---
+
+Start with **`POST /v2/kyc`** (an end user) or **`POST /v2/kyb`** (your business), with `Idempotency-Key`. Send the user to `redirect_url`, then read **`GET /v2/kyc/{session_id}`** (KYB status: **`GET /v2/kyb`**).
+
+```json
+{
+  "data": {
+    "session_id": "kyc_6f1c2a9e0b7d4c3a8e5f1b2d9c0a7e4f",
+    "status": "pending",
+    "redirect_url": "https://...",
+    "identity": null
+  }
+}
+```
+
+- **`session_id`** is the only id you need. Keep it with your user.
+- **`status`**: `pending`, `in_review`, `approved`, `declined` or `unknown`. `identity` is set once `approved`.
+- Sessions are scoped to the API key's business and the signed-in user. Another business gets `404`.
+- To issue a card from an approved session, pass it as `kyc_session_id` to `POST /v2/cardholders` or `POST /v2/cardholders/{id}/kyc-sessions`.

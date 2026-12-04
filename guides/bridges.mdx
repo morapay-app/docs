@@ -1,0 +1,20 @@
+---
+title: "Bridges"
+description: "Move USDC or USDT across chains and track it by reference."
+---
+
+Prepare with **`POST /v2/bridges`** (`Idempotency-Key` required). The response carries a **`reference`**:
+
+```json
+{
+  "data": {
+    "reference": "b3e1f0c2a9d84b7e6c5a4f3e2d1c0b9a8",
+    "status": "pending",
+    "amount": { "currency": "USDC", "amount": "25.000000" }
+  }
+}
+```
+
+Read it with **`GET /v2/bridges/{reference}`**. Add `tx_hash` (the source-chain transaction your wallet broadcast) to follow it on-chain; without it the bridge reads as `pending`. A reference is readable only by the API key that created it.
+
+Bridge quotes (`POST /v2/quotes` with `kind: "bridge"`) are indicative and have no reference.
