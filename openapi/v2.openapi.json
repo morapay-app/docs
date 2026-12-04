@@ -92,6 +92,11 @@
               }
             ]
           },
+          "reference": {
+            "description": "Our bridge reference. Read it back with GET /v2/bridges/{reference}.",
+            "pattern": "^b[a-f0-9]{32}$",
+            "type": "string"
+          },
           "status": {
             "enum": [
               "pending",
@@ -103,6 +108,7 @@
           }
         },
         "required": [
+          "reference",
           "status",
           "amount"
         ],
@@ -1901,7 +1907,7 @@
           {
             "in": "query",
             "name": "from_chain_id",
-            "required": true,
+            "required": false,
             "schema": {
               "pattern": "^[1-9][0-9]{0,8}$",
               "type": "string"
@@ -1910,7 +1916,7 @@
           {
             "in": "query",
             "name": "to_chain_id",
-            "required": true,
+            "required": false,
             "schema": {
               "pattern": "^[1-9][0-9]{0,8}$",
               "type": "string"
@@ -1919,7 +1925,7 @@
           {
             "in": "query",
             "name": "currency",
-            "required": true,
+            "required": false,
             "schema": {
               "description": "Asset code. Any ASCII case is accepted and normalized to uppercase.",
               "maxLength": 8,
@@ -1937,6 +1943,16 @@
                 "USDC",
                 "USDT"
               ]
+            }
+          },
+          {
+            "description": "Source-chain transaction your wallet broadcast. Without it the bridge reads as pending.",
+            "in": "query",
+            "name": "tx_hash",
+            "required": false,
+            "schema": {
+              "pattern": "^0x[a-fA-F0-9]{64}$",
+              "type": "string"
             }
           }
         ],
@@ -7625,6 +7641,11 @@
                             "null"
                           ]
                         },
+                        "session_id": {
+                          "description": "Our session id. Read the session back with GET /v2/kyc/{session_id}.",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+                          "type": "string"
+                        },
                         "status": {
                           "enum": [
                             "pending",
@@ -7637,6 +7658,7 @@
                         }
                       },
                       "required": [
+                        "session_id",
                         "status",
                         "redirect_url",
                         "identity"
@@ -7898,6 +7920,11 @@
                             "null"
                           ]
                         },
+                        "session_id": {
+                          "description": "Our session id. Read the session back with GET /v2/kyc/{session_id}.",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+                          "type": "string"
+                        },
                         "status": {
                           "enum": [
                             "pending",
@@ -7910,6 +7937,7 @@
                         }
                       },
                       "required": [
+                        "session_id",
                         "status",
                         "redirect_url",
                         "identity"
@@ -8155,6 +8183,11 @@
                             "null"
                           ]
                         },
+                        "session_id": {
+                          "description": "Our session id. Read the session back with GET /v2/kyc/{session_id}.",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+                          "type": "string"
+                        },
                         "status": {
                           "enum": [
                             "pending",
@@ -8167,6 +8200,7 @@
                         }
                       },
                       "required": [
+                        "session_id",
                         "status",
                         "redirect_url",
                         "identity"

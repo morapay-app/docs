@@ -129,7 +129,9 @@
               "guides/checkouts-and-payments",
               "guides/payouts",
               "guides/crypto-collections",
-              "guides/crypto-payouts"
+              "guides/crypto-payouts",
+              "guides/bridges",
+              "guides/identity-verification"
             ]
           },
           {
