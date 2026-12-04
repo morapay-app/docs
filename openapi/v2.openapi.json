@@ -16730,43 +16730,46 @@
                   "additionalProperties": false,
                   "properties": {
                     "data": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "currency": {
-                          "maxLength": 3,
-                          "minLength": 3,
-                          "type": "string"
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "currency": {
+                            "maxLength": 3,
+                            "minLength": 3,
+                            "type": "string"
+                          },
+                          "id": {
+                            "anyOf": [
+                              {
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "type": "string"
+                              },
+                              {
+                                "pattern": "^rcp_[a-z0-9]+$",
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "is_primary": {
+                            "type": "boolean"
+                          },
+                          "type": {
+                            "type": "string"
+                          },
+                          "verification_status": {
+                            "type": "string"
+                          }
                         },
-                        "id": {
-                          "anyOf": [
-                            {
-                              "format": "uuid",
-                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                              "type": "string"
-                            },
-                            {
-                              "pattern": "^rcp_[a-z0-9]+$",
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "is_primary": {
-                          "type": "boolean"
-                        },
-                        "type": {
-                          "type": "string"
-                        },
-                        "verification_status": {
-                          "type": "string"
-                        }
+                        "required": [
+                          "id",
+                          "type",
+                          "currency",
+                          "is_primary"
+                        ],
+                        "type": "object"
                       },
-                      "required": [
-                        "id",
-                        "type",
-                        "currency",
-                        "is_primary"
-                      ],
-                      "type": "object"
+                      "type": "array"
                     },
                     "meta": {
                       "$ref": "#/components/schemas/ResponseMeta"
