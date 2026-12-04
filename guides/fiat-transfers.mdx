@@ -3,7 +3,7 @@ title: "NGN ↔ GHS transfers"
 description: "Send Naira to a Ghana mobile money wallet, or Cedis to a Nigerian bank account."
 ---
 
-Quote with **`POST /v2/transfers/quotes`**, start with **`POST /v2/transfers`**, then read **`GET /v2/transfers/{reference}`**. Base URL: `https://api.morapay.io`. All three are signed ([Signing requests](/getting-started/authentication#signing-requests)) and need a key with payout access.
+Quote with **`POST /v2/transfers/quotes`**, start with **`POST /v2/transfers`**, then read **`GET /v2/transfers/{reference}`**. Base URL: `https://api.morapay.io`. All are signed ([Signing requests](/getting-started/authentication#signing-requests)) and need a key with payout access.
 
 | Direction | Payer pays | Recipient gets |
 |-----------|------------|----------------|
@@ -110,6 +110,20 @@ For `GHS_TO_NGN`, `payment.method` is `mobile_money` and the payer gets a prompt
 | `processing` | Payment received, payout under way. |
 | `completed` | Recipient paid. `receive.amount` is the amount sent. |
 | `failed` | Not completed. See `failure_reason`. |
+| `cancelled` | Cancelled before payment. Nothing is paid out. |
+
+## Cancel
+
+`POST /v2/transfers/{reference}/cancel` with an `Idempotency-Key` cancels a transfer still in `awaiting_payment`. It returns the transfer with `status: "cancelled"`. Cancelling again returns the same.
+
+| Status | `details[].code` | Meaning |
+|--------|------------------|---------|
+| 404 | | Not your transfer. |
+| 409 | `transfer_cancel_paid` | Payment received or payout under way. |
+| 409 | `transfer_cancel_closed` | Already completed or failed. |
+| 409 | `transfer_cancel_busy`, `transfer_cancel_unknown` | Try again shortly. |
+
+A payment that arrives after a cancel is not paid out. Contact support to refund the payer.
 
 ## Errors
 
