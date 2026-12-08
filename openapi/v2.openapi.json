@@ -93,7 +93,6 @@
             ]
           },
           "reference": {
-            "description": "Our bridge reference. Read it back with GET /v2/bridges/{reference}.",
             "pattern": "^b[a-f0-9]{32}$",
             "type": "string"
           },
@@ -629,6 +628,17 @@
         "title": "QuotePayMoney",
         "type": "object"
       },
+      "RampOutcome": {
+        "enum": [
+          "completed",
+          "refunded",
+          "expired",
+          "cancelled",
+          "failed"
+        ],
+        "title": "RampOutcome",
+        "type": "string"
+      },
       "ResponseMeta": {
         "additionalProperties": false,
         "description": "Present on every v2 response.",
@@ -716,6 +726,15 @@
         ],
         "title": "SellDeposit",
         "type": "object"
+      },
+      "SellDepositStatus": {
+        "enum": [
+          "awaiting_deposit",
+          "awaiting_confirmations",
+          "received"
+        ],
+        "title": "SellDepositStatus",
+        "type": "string"
       },
       "SuccessEnvelope": {
         "additionalProperties": false,
@@ -1306,6 +1325,128 @@
           "amount"
         ],
         "title": "TokenAmount",
+        "type": "object"
+      },
+      "TransferPayment": {
+        "additionalProperties": false,
+        "description": "NGN_TO_GHS: transfer bank_deposit.amount to bank_deposit. GHS_TO_NGN: the payer approves the Mobile Money prompt.",
+        "properties": {
+          "bank_deposit": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "account_name": {
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "account_number": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "amount": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "bank_name": {
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "expires_at": {
+                    "anyOf": [
+                      {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "reference": {
+                    "anyOf": [
+                      {
+                        "maxLength": 128,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "bank_name",
+                  "account_number",
+                  "account_name",
+                  "amount",
+                  "reference",
+                  "expires_at"
+                ],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "instructions": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "method": {
+            "enum": [
+              "bank_transfer",
+              "mobile_money"
+            ],
+            "type": "string"
+          },
+          "mobile_money": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "phone_number": {
+                    "maxLength": 32,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "prompt_sent": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "phone_number",
+                  "prompt_sent"
+                ],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "method",
+          "instructions",
+          "bank_deposit",
+          "mobile_money"
+        ],
         "type": "object"
       }
     }
@@ -1950,7 +2091,6 @@
             }
           },
           {
-            "description": "Source-chain transaction your wallet broadcast. Without it the bridge reads as pending.",
             "in": "query",
             "name": "tx_hash",
             "required": false,
@@ -7646,7 +7786,6 @@
                           ]
                         },
                         "session_id": {
-                          "description": "Our session id. Read the session back with GET /v2/kyc/{session_id}.",
                           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
                           "type": "string"
                         },
@@ -7925,7 +8064,6 @@
                           ]
                         },
                         "session_id": {
-                          "description": "Our session id. Read the session back with GET /v2/kyc/{session_id}.",
                           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
                           "type": "string"
                         },
@@ -8188,7 +8326,6 @@
                           ]
                         },
                         "session_id": {
-                          "description": "Our session id. Read the session back with GET /v2/kyc/{session_id}.",
                           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
                           "type": "string"
                         },
@@ -18590,6 +18727,16 @@
                             }
                           ]
                         },
+                        "deposit_status": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/SellDepositStatus"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "direction": {
                           "enum": [
                             "buy",
@@ -18601,6 +18748,16 @@
                           "maxLength": 128,
                           "minLength": 1,
                           "type": "string"
+                        },
+                        "outcome": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/RampOutcome"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "pay": {
                           "$ref": "#/components/schemas/TokenAmount"
@@ -18630,7 +18787,9 @@
                         "status",
                         "pay",
                         "receive",
-                        "deposit"
+                        "deposit",
+                        "deposit_status",
+                        "outcome"
                       ],
                       "type": "object"
                     },
@@ -18810,6 +18969,16 @@
                             }
                           ]
                         },
+                        "deposit_status": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/SellDepositStatus"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "direction": {
                           "enum": [
                             "buy",
@@ -18821,6 +18990,16 @@
                           "maxLength": 128,
                           "minLength": 1,
                           "type": "string"
+                        },
+                        "outcome": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/RampOutcome"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "pay": {
                           "$ref": "#/components/schemas/TokenAmount"
@@ -18850,7 +19029,9 @@
                         "status",
                         "pay",
                         "receive",
-                        "deposit"
+                        "deposit",
+                        "deposit_status",
+                        "outcome"
                       ],
                       "type": "object"
                     },
@@ -19187,6 +19368,278 @@
           }
         },
         "summary": "Cancel a merchant off-ramp order",
+        "tags": [
+          "sells"
+        ]
+      }
+    },
+    "/v2/sells/{id}/deposit": {
+      "post": {
+        "operationId": "sells.deposit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Validated on this operation. The key is not stored by the contract layer.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/IdempotencyKey"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "tx_hash": {
+                    "maxLength": 128,
+                    "minLength": 32,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "tx_hash"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "deposit": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/SellDeposit"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "deposit_status": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/SellDepositStatus"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "direction": {
+                          "enum": [
+                            "buy",
+                            "sell"
+                          ],
+                          "type": "string"
+                        },
+                        "id": {
+                          "maxLength": 128,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "outcome": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/RampOutcome"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "pay": {
+                          "$ref": "#/components/schemas/TokenAmount"
+                        },
+                        "receive": {
+                          "$ref": "#/components/schemas/TokenAmount"
+                        },
+                        "reference": {
+                          "maxLength": 128,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "pending",
+                            "succeeded",
+                            "failed",
+                            "unknown"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "reference",
+                        "direction",
+                        "status",
+                        "pay",
+                        "receive",
+                        "deposit",
+                        "deposit_status",
+                        "outcome"
+                      ],
+                      "type": "object"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "idempotency.key_invalid, idempotency.key_required, money.invalid_amount, money.unsupported_asset, request.invalid"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "auth.unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "account.verification_required, auth.forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "resource.not_found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "idempotency.conflict, idempotency.in_progress, resource.conflict"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "resource.gone"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "request.payload_too_large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "request.unsupported_media_type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "request.validation_failed"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "api.rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "api.internal_error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "api.service_unavailable"
+          }
+        },
+        "summary": "Tell us the deposit was sent (optional tx hash hint); returns the sell",
         "tags": [
           "sells"
         ]
@@ -22918,6 +23371,1029 @@
         "summary": "Request transaction refund",
         "tags": [
           "merchant_transactions"
+        ]
+      }
+    },
+    "/v2/transfers": {
+      "post": {
+        "operationId": "transfers.create",
+        "parameters": [
+          {
+            "description": "Validated on this operation. The key is not stored by the contract layer.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/IdempotencyKey"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "payer": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "description": "Payer's full name. GHS_TO_NGN: the name on the Mobile Money account.",
+                        "maxLength": 120,
+                        "minLength": 2,
+                        "type": "string"
+                      },
+                      "network_provider": {
+                        "description": "GHS_TO_NGN: MTN, Telecel or AirtelTigo.",
+                        "maxLength": 64,
+                        "minLength": 2,
+                        "type": "string"
+                      },
+                      "phone_number": {
+                        "description": "GHS_TO_NGN: the payer's Mobile Money number (receives the prompt).",
+                        "maxLength": 32,
+                        "minLength": 9,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "type": "object"
+                  },
+                  "quote_id": {
+                    "maxLength": 128,
+                    "minLength": 8,
+                    "pattern": "^[A-Za-z0-9-]+$",
+                    "type": "string"
+                  },
+                  "recipient": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "account_number": {
+                        "description": "GHS_TO_NGN: 10-digit NGN account number.",
+                        "pattern": "^[0-9]{10}$",
+                        "type": "string"
+                      },
+                      "bank_code": {
+                        "description": "GHS_TO_NGN: the recipient's NGN bank code.",
+                        "maxLength": 32,
+                        "minLength": 2,
+                        "type": "string"
+                      },
+                      "name": {
+                        "description": "Recipient's full name as on the account.",
+                        "maxLength": 120,
+                        "minLength": 2,
+                        "type": "string"
+                      },
+                      "network_provider": {
+                        "description": "NGN_TO_GHS: MTN, Telecel or AirtelTigo.",
+                        "maxLength": 64,
+                        "minLength": 2,
+                        "type": "string"
+                      },
+                      "phone_number": {
+                        "description": "NGN_TO_GHS: the recipient's Mobile Money number.",
+                        "maxLength": 32,
+                        "minLength": 9,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "quote_id",
+                  "payer",
+                  "recipient"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "created_at": {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "type": "string"
+                        },
+                        "direction": {
+                          "enum": [
+                            "NGN_TO_GHS",
+                            "GHS_TO_NGN"
+                          ],
+                          "type": "string"
+                        },
+                        "failure_reason": {
+                          "anyOf": [
+                            {
+                              "maxLength": 160,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "pay": {
+                          "$ref": "#/components/schemas/Money"
+                        },
+                        "payment": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/TransferPayment"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "receive": {
+                          "$ref": "#/components/schemas/Money"
+                        },
+                        "reference": {
+                          "maxLength": 128,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "awaiting_payment",
+                            "processing",
+                            "completed",
+                            "failed",
+                            "cancelled"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "reference",
+                        "direction",
+                        "status",
+                        "pay",
+                        "receive",
+                        "payment",
+                        "failure_reason",
+                        "created_at"
+                      ],
+                      "type": "object"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "idempotency.key_invalid, idempotency.key_required, money.invalid_amount, money.unsupported_asset, request.invalid"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "auth.unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "account.verification_required, auth.forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "resource.not_found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "idempotency.conflict, idempotency.in_progress, resource.conflict"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "resource.gone"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "request.payload_too_large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "request.unsupported_media_type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "request.validation_failed"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "api.rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "api.internal_error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "api.service_unavailable"
+          }
+        },
+        "summary": "Start a GHS ↔ NGN transfer from a quote",
+        "tags": [
+          "transfers"
+        ]
+      }
+    },
+    "/v2/transfers/quotes": {
+      "post": {
+        "operationId": "transfers.quotes.create",
+        "parameters": [
+          {
+            "description": "Validated on this operation. The key is not stored by the contract layer.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/IdempotencyKey"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "pay": {
+                    "$ref": "#/components/schemas/Money"
+                  },
+                  "receive_currency": {
+                    "pattern": "^[A-Za-z]{3}$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "pay",
+                  "receive_currency"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "direction": {
+                          "enum": [
+                            "NGN_TO_GHS",
+                            "GHS_TO_NGN"
+                          ],
+                          "type": "string"
+                        },
+                        "expires_at": {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "type": "string"
+                        },
+                        "pay": {
+                          "$ref": "#/components/schemas/Money"
+                        },
+                        "quote_id": {
+                          "maxLength": 128,
+                          "minLength": 8,
+                          "type": "string"
+                        },
+                        "rate": {
+                          "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]{1,12})?$",
+                          "type": "string"
+                        },
+                        "receive": {
+                          "$ref": "#/components/schemas/Money"
+                        }
+                      },
+                      "required": [
+                        "quote_id",
+                        "expires_at",
+                        "direction",
+                        "pay",
+                        "receive",
+                        "rate"
+                      ],
+                      "type": "object"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "idempotency.key_invalid, money.invalid_amount, money.unsupported_asset, request.invalid"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "auth.unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "account.verification_required, auth.forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "resource.not_found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "idempotency.conflict, idempotency.in_progress, resource.conflict"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "resource.gone"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "request.payload_too_large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "request.unsupported_media_type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "request.validation_failed"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "api.rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "api.internal_error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "api.service_unavailable"
+          }
+        },
+        "summary": "Quote a GHS ↔ NGN transfer",
+        "tags": [
+          "transfers"
+        ]
+      }
+    },
+    "/v2/transfers/{id}": {
+      "get": {
+        "operationId": "transfers.read",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "created_at": {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "type": "string"
+                        },
+                        "direction": {
+                          "enum": [
+                            "NGN_TO_GHS",
+                            "GHS_TO_NGN"
+                          ],
+                          "type": "string"
+                        },
+                        "failure_reason": {
+                          "anyOf": [
+                            {
+                              "maxLength": 160,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "pay": {
+                          "$ref": "#/components/schemas/Money"
+                        },
+                        "payment": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/TransferPayment"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "receive": {
+                          "$ref": "#/components/schemas/Money"
+                        },
+                        "reference": {
+                          "maxLength": 128,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "awaiting_payment",
+                            "processing",
+                            "completed",
+                            "failed",
+                            "cancelled"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "reference",
+                        "direction",
+                        "status",
+                        "pay",
+                        "receive",
+                        "payment",
+                        "failure_reason",
+                        "created_at"
+                      ],
+                      "type": "object"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "money.invalid_amount, money.unsupported_asset, request.invalid"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "auth.unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "account.verification_required, auth.forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "resource.not_found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "resource.conflict"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "resource.gone"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "request.payload_too_large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "request.unsupported_media_type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "request.validation_failed"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "api.rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "api.internal_error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "api.service_unavailable"
+          }
+        },
+        "summary": "Read a GHS ↔ NGN transfer",
+        "tags": [
+          "transfers"
+        ]
+      }
+    },
+    "/v2/transfers/{id}/cancel": {
+      "post": {
+        "operationId": "transfers.cancel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Validated on this operation. The key is not stored by the contract layer.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/IdempotencyKey"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "created_at": {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "type": "string"
+                        },
+                        "direction": {
+                          "enum": [
+                            "NGN_TO_GHS",
+                            "GHS_TO_NGN"
+                          ],
+                          "type": "string"
+                        },
+                        "failure_reason": {
+                          "anyOf": [
+                            {
+                              "maxLength": 160,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "pay": {
+                          "$ref": "#/components/schemas/Money"
+                        },
+                        "payment": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/TransferPayment"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "receive": {
+                          "$ref": "#/components/schemas/Money"
+                        },
+                        "reference": {
+                          "maxLength": 128,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "awaiting_payment",
+                            "processing",
+                            "completed",
+                            "failed",
+                            "cancelled"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "reference",
+                        "direction",
+                        "status",
+                        "pay",
+                        "receive",
+                        "payment",
+                        "failure_reason",
+                        "created_at"
+                      ],
+                      "type": "object"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "idempotency.key_invalid, idempotency.key_required, money.invalid_amount, money.unsupported_asset, request.invalid"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "auth.unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "account.verification_required, auth.forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "resource.not_found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "idempotency.conflict, idempotency.in_progress, resource.conflict"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "resource.gone"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "request.payload_too_large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "request.unsupported_media_type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "request.validation_failed"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "api.rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "api.internal_error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "api.service_unavailable"
+          }
+        },
+        "summary": "Cancel a GHS ↔ NGN transfer that is still awaiting payment",
+        "tags": [
+          "transfers"
         ]
       }
     },
