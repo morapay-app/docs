@@ -5,6 +5,8 @@ description: "Swap tokens from your user's own wallet."
 
 Prepare a swap, have the user's wallet sign the returned transactions, then report the hash. Funds never leave the user's wallet except through the transactions they sign.
 
+Examples use the [Quickstart helper](/getting-started/quickstart#2-add-the-helper).
+
 | Method | Path | Purpose |
 |--------|------|---------|
 | `POST` | `/v2/swaps` | Prepare a swap |
@@ -30,13 +32,9 @@ Prepare a swap, have the user's wallet sign the returned transactions, then repo
 
 ## Prepare a swap
 
-```bash cURL
-curl -s -X POST "https://api.morapay.io/v2/swaps" \
-  -H "Content-Type: application/json" \
-  -H "Morapay-Key: pk_live_example" \
-  -H "Morapay-Timestamp: $TIMESTAMP" \
-  -H "Morapay-Signature: v1=$SIGNATURE" \
-  -d '{"pay":{"currency":"BNB","amount":"0.05"},"receive_currency":"USDT","rail":"aggregator","from":{"chain_id":56,"token":"BNB","address":"0x3c9a1f7e5b2d4c6e8a0b1d3f5e7c9a2b4d6f8e01"},"to":{"chain_id":56,"token":"USDT"}}'
+```bash Shell
+morapay POST /v2/swaps \
+  '{"pay":{"currency":"BNB","amount":"0.05"},"receive_currency":"USDT","rail":"aggregator","from":{"chain_id":56,"token":"BNB","address":"0x3c9a1f7e5b2d4c6e8a0b1d3f5e7c9a2b4d6f8e01"},"to":{"chain_id":56,"token":"USDT"}}'
 ```
 
 | Field | Required | Notes |
@@ -113,13 +111,9 @@ Send each `signing` item from `from.address`, in order, before `expires_at`.
 
 ## Report and confirm
 
-```bash cURL
-curl -s -X POST "https://api.morapay.io/v2/swaps/s3f9c1a7e0b2d4c6e8f0a1b3c5d7e9f02/confirmed" \
-  -H "Content-Type: application/json" \
-  -H "Morapay-Key: pk_live_example" \
-  -H "Morapay-Timestamp: $TIMESTAMP" \
-  -H "Morapay-Signature: v1=$SIGNATURE" \
-  -d '{"tx_hash":"0x9a6c2f1e4b7d8a0c3e5f7a9b1d2c4e6f8a0b2c4d6e8f0a1b3c5d7e9f0a1b2c3d"}'
+```bash Shell
+morapay POST /v2/swaps/s3f9c1a7e0b2d4c6e8f0a1b3c5d7e9f02/confirmed \
+  '{"tx_hash":"0x9a6c2f1e4b7d8a0c3e5f7a9b1d2c4e6f8a0b2c4d6e8f0a1b3c5d7e9f0a1b2c3d"}'
 ```
 
 `tx_hash` is the `swap` transaction's hash. On an EVM swap on one chain, the status comes from the chain:

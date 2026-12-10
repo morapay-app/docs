@@ -1,34 +1,20 @@
 ---
 title: "Environments"
-description: "Production base URL, TEST vs LIVE keys, and readiness checks."
+description: "TEST and LIVE keys."
 ---
 
-## Base URL
+One base URL: `https://api.morapay.io`. Your key decides the environment.
 
-All v2 routes are rooted at:
+| | TEST (`pk_test_*`) | LIVE (`pk_live_*`) |
+|---|---|---|
+| Payment links, checkouts | Yes | Yes |
+| Quotes | Yes | Yes |
+| Buys, sells, transfers | No: `403` with `live_only` | Yes, once a business owner completes KYC |
+| Crypto collections, swaps | Use LIVE | Yes |
+| Money | No real funds | Real funds |
 
-```
-https://api.morapay.io
-```
-
-There is no separate sandbox host. **TEST** and **LIVE** behavior is selected by the API key prefix (`pk_test_*` / `pk_live_*`).
-
-## Health check
-
-| Route | Auth | Purpose |
-|-------|------|---------|
-| `GET /v2/health` | None | Liveness |
+Check the API is up:
 
 ```bash
 curl -s https://api.morapay.io/v2/health
 ```
-
-## Keys and data
-
-- TEST keys affect sandbox ledger data where applicable.
-- LIVE keys move real funds on supported rails.
-- Never embed `sk_*` in browsers or mobile apps.
-
-## Dashboard
-
-Manage keys, webhooks, and KYB in [business.morapay.io](https://business.morapay.io).

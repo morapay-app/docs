@@ -1,90 +1,115 @@
 ---
 title: "Quickstart"
-description: "Create a firm quote and collect a checkout payment on the Morapay v2 API in minutes."
+description: "Make your first signed call and take a payment."
 ---
 
-Morapay **v2** is a REST API at `https://api.morapay.io`. Authenticated routes use **HMAC-signed** requests ([Authentication](/getting-started/authentication)). This walkthrough prices a **GHS → USDC buy** quote, then shows the checkout pattern for accepting a payment.
+Base URL: `https://api.morapay.io`. You need an API key pair and Node.js 18+ or a shell.
 
-<Tip>
-  Create **TEST** API keys in [Dashboard → Developers → API keys](https://business.morapay.io/developers/api-keys). GHS buys: 50 to 2,900 GHS. Without `network_asset`, buys deliver USDC on Base.
-</Tip>
+## 1. Get your keys
 
-## 1. Create a firm quote
+Create **TEST** keys in [Dashboard → Developers → API keys](https://business.morapay.io/developers/api-keys) and set them on your server:
 
-`POST /v2/quotes` must be signed. It returns a `quote_id` that only your business can use, within 5 minutes.
+```bash
+export MORAPAY_PUBLIC_KEY="pk_test_..."
+export MORAPAY_SECRET_KEY="sk_test_..."
+```
+
+## 2. Add the helper
+
+It signs each request. Every example in these docs uses it.
 
 <CodeGroup>
 
-```bash cURL
-BODY='{"direction":"buy","pay":{"amount":"100.00","currency":"GHS"},"receive_currency":"USDC","rail":"momo","country":"GH","network_asset":"BASE_USDC"}'
-eval "$(morapay_sign POST /v2/quotes "$BODY")" # see Authentication > Signing requests
-curl -s -X POST "https://api.morapay.io/v2/quotes" \
-  -H "Content-Type: application/json" \
-  -H "Morapay-Key: $MORAPAY_PUBLIC_KEY" \
-  -H "Morapay-Timestamp: $TS" \
-  -H "Morapay-Signature: $SIG" \
-  -d "$BODY"
+```javascript morapay.mjs
+import { createHash, createHmac } from "node:crypto";
+
+const sha256 = (value) => createHash("sha256").update(value, "utf8");
+
+export async function morapay(method, path, body, idempotencyKey) {
+  const raw = body === undefined ? "" : JSON.stringify(body);
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const signature = createHmac("sha256", sha256(process.env.MORAPAY_SECRET_KEY).digest())
+    .update(`${timestamp}.${method}.${path}.${sha256(raw).digest("hex")}`, "utf8")
+    .digest("hex");
+
+  const res = await fetch(`https://api.morapay.io${path}`, {
+    method,
+    headers: {
+      "Morapay-Key": process.env.MORAPAY_PUBLIC_KEY,
+      "Morapay-Timestamp": timestamp,
+      "Morapay-Signature": `v1=${signature}`,
+      ...(raw && { "Content-Type": "application/json" }),
+      ...(idempotencyKey && { "Idempotency-Key": idempotencyKey }),
+    },
+    body: raw || undefined,
+  });
+
+  const json = await res.json();
+  if (!res.ok) throw Object.assign(new Error(json.error?.message ?? json.error), json);
+  return json; // { data, meta }
+}
 ```
 
-```javascript Node.js
-import { signedFetch } from "./morapay-sign.js"; // see Authentication > Signing requests
-
-const res = await signedFetch("POST", "/v2/quotes", {
-  direction: "buy",
-  pay: { amount: "100.00", currency: "GHS" },
-  receive_currency: "USDC",
-  rail: "momo",
-  country: "GH",
-  network_asset: "BASE_USDC",
-});
-console.log(await res.json());
+```bash morapay.sh
+# morapay METHOD PATH [JSON] [IDEMPOTENCY_KEY]
+morapay() {
+  local ts hash key sig args
+  ts=$(date +%s)
+  hash=$(printf '%s' "$3" | openssl dgst -sha256 -hex | awk '{print $NF}')
+  key=$(printf '%s' "$MORAPAY_SECRET_KEY" | openssl dgst -sha256 -hex | awk '{print $NF}')
+  sig=$(printf '%s' "$ts.$1.$2.$hash" | openssl dgst -sha256 -mac HMAC -macopt "hexkey:$key" -hex | awk '{print $NF}')
+  args=(-s -X "$1" "https://api.morapay.io$2"
+    -H "Morapay-Key: $MORAPAY_PUBLIC_KEY"
+    -H "Morapay-Timestamp: $ts"
+    -H "Morapay-Signature: v1=$sig")
+  [ -n "$3" ] && args+=(-H "Content-Type: application/json" -d "$3")
+  [ -n "$4" ] && args+=(-H "Idempotency-Key: $4")
+  curl "${args[@]}"
+}
 ```
 
 </CodeGroup>
 
-<ResponseExample>
+## 3. Create a payment link
 
-```json 200 OK
-{
-  "data": {
-    "quote_id": "0b7f3c52-6a1e-4f7e-9d35-2c1f4a8e9b10",
-    "expires_at": "2026-11-17T21:00:00.000Z",
-    "direction": "buy",
-    "pay": { "amount": "100.00", "currency": "GHS" },
-    "receive": { "amount": "6.120000", "currency": "USDC" },
-    "rate": "0.0612"
-  },
-  "meta": { "request_id": "req_1731810000000_a" }
-}
+<CodeGroup>
+
+```javascript Node.js
+import { morapay } from "./morapay.mjs";
+
+const { data: link } = await morapay("POST", "/v2/links", {
+  title: "Order 8842",
+  currency: "GHS",
+  amount: "150.00",
+});
+
+console.log(`https://checkout.morapay.io/${link.public_code}`);
 ```
 
-</ResponseExample>
+```bash Shell
+source ./morapay.sh
+morapay POST /v2/links '{"title":"Order 8842","currency":"GHS","amount":"150.00"}'
+```
 
-Field definitions live in the **API reference** (OpenAPI).
+</CodeGroup>
 
-## 2. Start a buy (optional)
+Open `https://checkout.morapay.io/{public_code}` to see the payment page.
 
-Pass `quote_id` to `POST /v2/buys` with `Idempotency-Key` and a `destination_wallet` on the quoted chain. LIVE buys need a business owner with completed KYC. Details: [Quotes and ramp](/guides/quotes-and-ramp).
+## 4. Know when it is paid
 
-## 3. Collect a checkout payment
+Add an endpoint in **Dashboard → Developers → Webhooks** and listen for `payment_link.paid`. [Verify the signature](/developer-tools/webhooks#verify-signatures) before you trust it.
 
-For **payment links** and **hosted checkout**, create a link, open a checkout session, then confirm payment:
+## 5. Go live
 
-| Step | Route |
-|------|--------|
-| Create link | `POST /v2/links` |
-| Start checkout | `POST /v2/checkouts` |
-| Customer pays (browser) | `POST /v2/public/checkouts/{id}/pay` |
-| Confirm on server | `POST /v2/payments/{payment_id}/confirm` |
+Swap in your **LIVE** keys. The code stays the same.
 
-Full sequence: [Checkouts and payments](/guides/checkouts-and-payments).
+## What to build next
 
-## Coverage reference
-
-Supported countries, chains, and tokens are documented on the [Coverage](/reference/coverage) tab (exported snapshots, not live catalog routes in the merchant OpenAPI). For a live probe, call unsigned `GET /v2/health`.
-
-## Next steps
-
-- [Authentication](/getting-started/authentication) — signing algorithm and examples
-- [Responses and errors](/concepts/responses-and-errors) — envelopes and list pagination
-- [Webhooks](/developer-tools/webhooks) — verify `Morapay-Signature` on inbound events
+| I want to | Guide |
+|-----------|-------|
+| Take payments in my own checkout | [Checkouts and payments](/guides/checkouts-and-payments) |
+| Let users buy or sell crypto | [Quotes and ramp](/guides/quotes-and-ramp) |
+| Send money between Nigeria and Ghana | [NGN ↔ GHS transfers](/guides/fiat-transfers) |
+| Pay people out | [Payouts](/guides/payouts) |
+| Collect USDC or USDT | [Crypto collections](/guides/crypto-collections) |
+| Swap tokens from a user's wallet | [Swaps](/guides/swaps) |

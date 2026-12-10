@@ -5,7 +5,7 @@ description: "Collect USDC or USDT to a deposit address."
 
 Create a collection and give your customer the deposit address. Once the payment is confirmed on-chain, the net amount goes to your balance or to your payout wallet.
 
-Use a live key. Paths need signed headers (see [Authentication](/getting-started/authentication)).
+Use a LIVE key. Examples use the [Quickstart helper](/getting-started/quickstart#2-add-the-helper).
 
 | Method | Path | Purpose |
 |--------|------|---------|
@@ -16,14 +16,10 @@ Use a live key. Paths need signed headers (see [Authentication](/getting-started
 
 ## Create a collection
 
-```bash cURL
-curl -s -X POST "https://api.morapay.io/v2/crypto-collections" \
-  -H "Content-Type: application/json" \
-  -H "Idempotency-Key: order_8842" \
-  -H "Morapay-Key: pk_live_example" \
-  -H "Morapay-Timestamp: $TIMESTAMP" \
-  -H "Morapay-Signature: v1=$SIGNATURE" \
-  -d '{"amount":{"amount":"100.00","currency":"USDC"},"network":"BASE","reference":"order_8842"}'
+```bash Shell
+morapay POST /v2/crypto-collections \
+  '{"amount":{"amount":"100.00","currency":"USDC"},"network":"BASE","reference":"order_8842"}' \
+  order_8842
 ```
 
 | Field | Required | Notes |

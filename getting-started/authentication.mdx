@@ -1,130 +1,53 @@
 ---
 title: "Authentication"
-description: "Sign Morapay v2 API requests with Morapay-Key, Morapay-Timestamp, and Morapay-Signature."
+description: "Sign requests with your API key pair."
 ---
 
-Merchant routes under **`/v2/*`**, including `POST /v2/quotes`, require a **signed request** using your API key pair.
+Merchant routes need a signed request. `GET /v2/rates`, `GET /v2/health` and `/v2/public/*` do not.
 
-## API key pairs
+The [Quickstart helper](/getting-started/quickstart#2-add-the-helper) does all of this for you. Read on to write your own.
 
-| Key | Prefix | Where it lives |
-|-----|--------|----------------|
-| Public key | `pk_test_*` / `pk_live_*` | `Morapay-Key` header |
-| Secret key | `sk_test_*` / `sk_live_*` | Server env only; used to sign |
+## Keys
 
-Create keys in **Dashboard → Developers → API keys**. Each key is pinned to **TEST** or **LIVE** at creation time.
+| Key | Prefix | Use |
+|-----|--------|-----|
+| Public | `pk_test_*`, `pk_live_*` | Sent in `Morapay-Key`. |
+| Secret | `sk_test_*`, `sk_live_*` | Signs requests. Server only, never sent. |
 
-## Required headers
+Create them in [Dashboard → Developers → API keys](https://business.morapay.io/developers/api-keys).
+
+## Headers
 
 | Header | Value |
-|--------|--------|
-| `Morapay-Key` | Your public key `pk_*` |
-| `Morapay-Timestamp` | Unix seconds |
-| `Morapay-Signature` | HMAC-SHA256 digest prefixed with `v1=` |
-
-Canonical payload:
-
-```
-{timestamp}.{METHOD}.{pathWithQuery}.{sha256HexBody}
-```
-
-- **Timestamp window:** ±300 seconds
-- **Method:** uppercase (`GET`, `POST`, …)
-- **Path:** must start with `/` and include the query string exactly as sent, e.g. `/v2/links?page=1` (not URL-encoded variants that differ from the wire request)
-- **Body hash:** SHA-256 hex of the **raw** request body; use `""` for GET/DELETE with no body (`e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`)
-
-Signing key material: **SHA-256** of the UTF-8 secret `sk_*` as **32 raw bytes** (not the hex string of that digest).
+|--------|-------|
+| `Morapay-Key` | Your public key. |
+| `Morapay-Timestamp` | Unix seconds, within 300 seconds of now. |
+| `Morapay-Signature` | `v1=` and the hex signature. |
 
 ## Signing requests
 
-Sign every merchant call, including **`POST /v2/quotes`**. Unsigned quotes get `401` `auth.unauthorized` "Sign this request with your API key." `GET /v2/rates` and `GET /v2/health` are public.
+1. Hash the raw request body with SHA-256, as hex. Use an empty string when there is no body.
+2. Join `{timestamp}.{METHOD}.{path}.{bodyHash}`. `METHOD` is uppercase. `path` includes the query string exactly as sent, e.g. `/v2/links?page=1`.
+3. The signing key is the SHA-256 of your secret key, as 32 raw bytes (not hex).
+4. Sign the string from step 2 with HMAC-SHA256 and that key.
 
-<CodeGroup>
+### Test vector
 
-```javascript Node.js
-import { createHash, createHmac } from "node:crypto";
+Check your own signer against this:
 
-const BASE = "https://api.morapay.io";
-const PUBLIC = process.env.MORAPAY_PUBLIC_KEY;
-const SECRET = process.env.MORAPAY_SECRET_KEY;
+| Input | Value |
+|-------|-------|
+| Secret key | `sk_test_example` |
+| Timestamp | `1796860800` |
+| Method and path | `POST` `/v2/quotes` |
+| Body | `{"hello":"world"}` |
+| Body hash | `93a23971a914e5eacbf0a8d25154cda309c3c1c72fbb9914d47c60f3cb681588` |
+| Signature | `v1=a5eaf0bcedb51d9dc6350793fd61b6e1e7a25a9dcbf0a50efb7dd8ae27f90798` |
 
-export function signedFetch(method, pathWithQuery, body, extraHeaders = {}) {
-  const raw = body === undefined ? "" : JSON.stringify(body);
-  const ts = String(Math.floor(Date.now() / 1000));
-  const bodyHash = createHash("sha256").update(raw, "utf8").digest("hex");
-  const key = createHash("sha256").update(SECRET.trim(), "utf8").digest();
-  const sig = createHmac("sha256", key).update(`${ts}.${method}.${pathWithQuery}.${bodyHash}`, "utf8").digest("hex");
-  return fetch(`${BASE}${pathWithQuery}`, {
-    method,
-    headers: {
-      "Morapay-Key": PUBLIC,
-      "Morapay-Timestamp": ts,
-      "Morapay-Signature": `v1=${sig}`,
-      ...(raw ? { "Content-Type": "application/json" } : {}),
-      ...extraHeaders,
-    },
-    ...(raw ? { body: raw } : {}),
-  });
-}
+## Common mistakes
 
-// Signed quote
-const quote = await signedFetch("POST", "/v2/quotes", {
-  direction: "buy",
-  pay: { currency: "GHS", amount: "100.00" },
-  receive_currency: "USDC",
-  rail: "momo",
-  country: "GH",
-}).then((r) => r.json());
-```
+- **Body changed after signing.** Send the exact bytes you hashed.
+- **Reusing a signature.** Each signed write is accepted once (`401` `signature.replayed`). Retry with a new timestamp and the same `Idempotency-Key`.
+- **Clock off.** More than 300 seconds gives `auth.signature.timestamp_expired`.
 
-```bash cURL
-# Usage: eval "$(morapay_sign METHOD PATH BODY)"  -> sets $TS and $SIG
-morapay_sign() {
-  local ts body_hash key_hex sig
-  ts=$(date +%s)
-  body_hash=$(printf '%s' "$3" | openssl dgst -sha256 -hex | awk '{print $NF}')
-  key_hex=$(printf '%s' "$MORAPAY_SECRET_KEY" | openssl dgst -sha256 -hex | awk '{print $NF}')
-  sig=$(printf '%s' "$ts.$1.$2.$body_hash" | openssl dgst -sha256 -mac HMAC -macopt "hexkey:$key_hex" -hex | awk '{print $NF}')
-  echo "TS=$ts SIG=v1=$sig"
-}
-
-BODY='{"direction":"buy","pay":{"currency":"GHS","amount":"100.00"},"receive_currency":"USDC","rail":"momo","country":"GH"}'
-eval "$(morapay_sign POST /v2/quotes "$BODY")"
-curl -s -X POST "https://api.morapay.io/v2/quotes" \
-  -H "Content-Type: application/json" \
-  -H "Morapay-Key: $MORAPAY_PUBLIC_KEY" \
-  -H "Morapay-Timestamp: $TS" \
-  -H "Morapay-Signature: $SIG" \
-  -d "$BODY"
-```
-
-```typescript SDK
-import { Morapay } from "@morapay/sdk";
-
-const morapay = new Morapay({
-  publicKey: process.env.MORAPAY_PUBLIC_KEY!,
-  secretKey: process.env.MORAPAY_SECRET_KEY!,
-});
-// Signs automatically
-const quote = await morapay.quotes.create({
-  direction: "buy",
-  pay: { currency: "GHS", amount: "100.00" },
-  receiveCurrency: "USDC",
-  rail: "momo",
-  country: "GH",
-});
-```
-
-</CodeGroup>
-
-Send the same raw body bytes you hashed. Do not re-serialize JSON after signing.
-
-Sign every attempt with a fresh `Morapay-Timestamp`, retries included: a signed write is accepted once (`401` `signature.replayed`). Keep the same `Idempotency-Key` on retries.
-
-## Idempotency
-
-Money-moving `POST` routes may require `Idempotency-Key`. See [Idempotency](/developer-tools/idempotency).
-
-## Portal access (dashboard only)
-
-Server integrations should use API keys. Dashboard users may call some routes with Bearer session tokens and `X-Business-Id`; that path is not for public integrations.
+See [Error codes](/errors/error-codes#authentication).

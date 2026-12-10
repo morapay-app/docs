@@ -14,14 +14,10 @@ Routes that **move money** or create irreversible side effects require an **`Ide
 
 ## Example
 
-```bash
-curl -s -X POST "https://api.morapay.io/v2/buys" \
-  -H "Content-Type: application/json" \
-  -H "Idempotency-Key: idem_01HZ_buy_100" \
-  -H "Morapay-Key: pk_test_example" \
-  -H "Morapay-Timestamp: $TIMESTAMP" \
-  -H "Morapay-Signature: v1=$SIGNATURE" \
-  -d '{"quote_id":"qt_01","destination_wallet":"0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb0"}'
+```bash Shell
+morapay POST /v2/buys \
+  '{"quote_id":"qt_01","destination_wallet":"0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb0"}' \
+  idem_01HZ_buy_100
 ```
 
 Required on `POST /v2/buys`, `POST /v2/sells`, their `/cancel` routes, `POST /v2/buys/{id}/otp`, `POST /v2/payouts` and its `/cancel`, `POST /v2/crypto-payouts`, `POST /v2/recipients`, `POST /v2/schedules`, `POST /v2/bridges`, `POST /v2/settlements/withdraw` and `POST /v2/transactions/{id}/refund`. Optional on `POST /v2/quotes`. See the API reference for the full list.

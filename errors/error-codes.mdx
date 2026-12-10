@@ -1,0 +1,92 @@
+---
+title: "Error codes"
+description: "Every error.code, what it means and what to do."
+---
+
+Branch on `error.code`. Read `error.details` for the field and reason.
+
+## Authentication
+
+| Code | HTTP | Meaning | What to do |
+|------|------|---------|------------|
+| `auth.business_access_denied` | 400 | The user is not a member of that business. | Use a key from the right business. |
+| `auth.business_context_required` | 400 | No business on the request. | Sign with your API key. |
+| `auth.business_id_mismatch` | 400 | The business header does not match the API key. | Remove the header. |
+| `auth.credentials_missing` | 400 | No API key headers were sent. | Sign the request. |
+| `auth.forbidden` | 403 | The key is valid but may not do this, or the route needs a LIVE key. | Read `details`. Check the key's access in the dashboard. |
+| `auth.keys.expired` | 401 | The API key used for this request has passed its expiration date. | Create a new key pair in the dashboard and update MORAPAY_PUBLIC_KEY / MORAPAY_SECRET_KEY. |
+| `auth.keys.invalid` | 401 | `Morapay-Key` matches no active key. | Check the key and whether it is TEST or LIVE. |
+| `auth.keys.legacy_unsupported` | 401 | The `x-api-key` header is no longer accepted. | Sign the request with `Morapay-Key`. |
+| `auth.keys.origin_not_allowed` | 403 | The API key is restricted to specific allowed origins and the request origin is not on the allowlist. | Add the server origin to the key's allowed domains in the dashboard, or call the API from an approved backend. |
+| `auth.keys.revoked` | 401 | The API key used for this request has been deactivated. | Re-enable the key in the dashboard or create a new key pair and update your environment variables. |
+| `auth.keys.scope_forbidden` | 403 | The key does not have access to this action. | Turn it on for the key in the dashboard. |
+| `auth.keys.secret_in_header` | 401 | A secret key (`sk_*`) was sent in a header. | Send `pk_*` in `Morapay-Key`. Replace the exposed key. |
+| `auth.merchant_context_required` | 400 | The route needs a business API key. | Sign with your API key. |
+| `auth.session_invalid` | 400 | The session token is missing, invalid, or expired. | Sign in again to obtain a fresh session token. |
+| `auth.signature.incomplete` | 401 | A signature header is missing. | Send `Morapay-Key`, `Morapay-Timestamp` and `Morapay-Signature`. |
+| `auth.signature.invalid_format` | 401 | `Morapay-Signature` is not `v1=<hex>`. | Prefix the digest with `v1=`. |
+| `auth.signature.invalid_timestamp` | 401 | `Morapay-Timestamp` is not Unix seconds. | Send seconds, not milliseconds. |
+| `auth.signature.mismatch` | 401 | The signature does not match the request. | Sign the exact method, path with query, and raw body you send. |
+| `auth.signature.missing` | 401 | Morapay-Timestamp or Morapay-Signature was missing from the signed request. | Include Morapay-Timestamp (unix seconds) and Morapay-Signature (`v1=<hex>`) on every authenticated call. |
+| `auth.signature.timestamp_expired` | 401 | The timestamp is more than 300 seconds off. | Sync your server clock and sign again. |
+| `auth.unauthorized` | 401 | The request is not signed, or the signature is wrong. | Sign it: see [Authentication](/getting-started/authentication). |
+| `signature.replayed` | 401 | This exact signed request was already accepted. | Sign again with a new timestamp. Keep the same `Idempotency-Key`. |
+
+## Account and verification
+
+| Code | HTTP | Meaning | What to do |
+|------|------|---------|------------|
+| `account.verification_required` | 403 | A LIVE buy or sell was refused because no business owner has completed identity verification (KYC). | Have a business owner complete identity verification in the dashboard, then retry. KYB is optional and only raises limits. TEST keys are not gated. |
+| `kyb.blocked` | 403 | Business verification is blocked or in review. | Check its status in the dashboard. |
+| `kyb.forbidden` | 403 | Business verification is needed first. | Complete it in the dashboard. |
+
+## Request
+
+| Code | HTTP | Meaning | What to do |
+|------|------|---------|------------|
+| `pagination.invalid_cursor` | 400 | The cursor is not valid. | Send `meta.next_cursor` as returned. |
+| `request.invalid` | 400 | The request could not be read. | Fix the fields in `details`. |
+| `request.payload_too_large` | 413 | The body is too large. | Send a smaller body. |
+| `request.unsupported_media_type` | 415 | The body is not JSON. | Send `Content-Type: application/json`. |
+| `request.validation_failed` | 422 | One or more fields are not valid. | Fix the fields in `details`. |
+| `resource.conflict` | 409 | The resource changed or is in a state that does not allow this. | Read `details`, fetch the latest state, then retry. |
+| `resource.gone` | 410 | The route was retired. | Use the v2 route in the API reference. |
+| `resource.not_found` | 404 | No such id for your business in this environment. | Check the id, and TEST or LIVE. |
+
+## Money
+
+| Code | HTTP | Meaning | What to do |
+|------|------|---------|------------|
+| `crypto.chain.unsupported` | 422 | That network is not enabled. | Use a [supported network](/reference/chains-and-tokens). |
+| `crypto.slippage.exceeded` | 422 | The price moved too far. | Request a new quote. |
+| `money.invalid_amount` | 400 | The amount is not a decimal string, has too many decimal places, or is outside the allowed range. | Send amounts as decimal strings within the [limits](/guides/quotes-and-ramp#limits). |
+| `money.unsupported_asset` | 400 | The `network_asset`, currency or `rail` is not offered for this direction, or the quote's direction does not match the order. | Send `network_asset` as `<CHAIN>_<TOKEN>` (e.g. `BASE_USDC`), `rail` as `momo` or `bank`, and use a buy quote for `/v2/buys` and a sell quote for `/v2/sells`. See [Choosing the delivery chain](/guides/quotes-and-ramp#choosing-the-delivery-chain). |
+
+## Idempotency
+
+| Code | HTTP | Meaning | What to do |
+|------|------|---------|------------|
+| `idempotency.conflict` | 409 | The key was reused with a different body. | Reuse a key only to retry the identical request. Use a new key for a new operation. |
+| `idempotency.in_progress` | 409 | The first request with this key has not finished. | Wait briefly, then retry with the same key and body. |
+| `idempotency.key_invalid` | 400 | The header does not match `^[A-Za-z0-9_.:-]{8,200}$`. | Use 8 to 200 characters from A-Z, a-z, 0-9, `_`, `.`, `:` and `-`. |
+| `idempotency.key_required` | 400 | The route needs an `Idempotency-Key`. | Send one per operation. See [Idempotency](/developer-tools/idempotency). |
+
+## Payment links and payouts
+
+| Code | HTTP | Meaning | What to do |
+|------|------|---------|------------|
+| `links.slug.duplicate` | 409 | That slug is taken. | Pick another, or leave it out. |
+| `payouts.clearing.refund_failed` | 500 | The payout could not be completed. | Contact support with the `request_id`. Do not send it again. |
+| `payouts.momo.insufficient_balance` | 400 | Your balance is too low for this payout. | Top up, or pay out less. |
+| `payouts.network.carrier_down` | 503 | The mobile money network is down. | Try again later. |
+
+## Availability
+
+| Code | HTTP | Meaning | What to do |
+|------|------|---------|------------|
+| `api.bad_gateway` | 502 | A temporary problem on our side. | Retry with backoff and the same `Idempotency-Key`. |
+| `api.connection_failed` | 502 | No usable response reached your server. | Check your network, then retry with the same `Idempotency-Key`. |
+| `api.gateway_timeout` | 504 | The request took too long. | Retry with the same `Idempotency-Key`. |
+| `api.internal_error` | 500 | Something went wrong on our side. | Retry once. If it persists, send us the `request_id`. |
+| `api.rate_limited` | 429 | Too many requests. | Wait for `Retry-After`, then retry with backoff. |
+| `api.service_unavailable` | 503 | Temporary. `api.proxy.*` codes mean the same. | Retry with backoff and the same `Idempotency-Key`. |

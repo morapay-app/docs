@@ -1,62 +1,26 @@
 ---
 title: "Payout timing & limits"
-description: "Processing windows, platform minimums, and delivery estimates."
+description: "Minimums and delivery times."
 ---
 
-Constraints for disbursements, withdrawals, and checkout minimums. Values come from platform settings and payout worker scheduling.
+## Minimums
 
-## Platform minimums
+| Product | Minimum |
+| --- | --- |
+| Payment links | $1 |
+| Payouts | $5 |
+| Scheduled payouts | $5 |
+| Withdrawals | $5 |
 
-| Product | Minimum | Setting key |
-| --- | --- | --- |
-| Payment links | $1 | minPaymentLinkUsd |
-| Scheduled payouts | $5 | minRecurringUsd |
-| Withdrawals | $5 | minWithdrawalUsd |
-| Payouts | $5 | minPayoutUsd |
-| Platform transfers | $0.5 | minPlatformTransferUsd |
+Minimums are the USD value of the amount. For buys, sells and transfers see [their limits](/guides/quotes-and-ramp#limits).
 
-For fixed amount payment links, the $1 USD equivalent rule at creation is described in [Payment links](/concepts/payment-links).
+## Typical delivery
 
-## Scheduled payout processing
+| Rail | Time |
+|------|------|
+| Ghana mobile money | Minutes |
+| Ghana bank | Same day to 1 business day |
+| Nigeria bank | Same day to 2 business days |
+| Crypto | After network confirmation |
 
-| Phase | Behavior |
-|-------|----------|
-| **Schedule** | `POST /v2/schedules` defines cadence and recipient. |
-| **Dispatch** | Workers enqueue payouts when the schedule fires. |
-| **On-chain settlement** | Stablecoin is sent from treasury pool to settlement infrastructure when required. |
-| **MoMo / bank delivery** | Local payout rails execute per payout after funding completes. |
-
-### Estimated recipient delivery after dispatch starts
-
-On-chain chunk execution is estimated at **~2 minutes per multicall chunk**, capped between **2** and **120** minutes:
-
-```
-estimatedMinutes = max(2, min(120, chunkCount × 2))
-```
-
-Merchants receive email copy like: *recipients should receive funds within ~N minutes after dispatch begins*.
-
-<Warning>
-  Carrier downtime, invalid recipient details, or insufficient treasury balance can delay or fail individual recipients. Listen for `payout.completed` and `payout.failed` (or `payout.status_updated`) webhooks and retry with a new idempotency key when appropriate.
-</Warning>
-
-## Rail-specific timing typical
-
-| Rail | Typical settlement |
-|------|-------------------|
-| **Ghana MoMo** | Minutes after payout funding completes on-chain |
-| **Ghana bank** | Same business day to 1 business day |
-| **Nigeria bank** | Same business day to 2 business days |
-| **Card checkout** | Instant authorization; settlement per processor schedule |
-| **Crypto checkout** | Block confirmation time for the payer chain |
-
-Exact timing depends on the payer bank, mobile money operator, and chain congestion. Include `requestId` when contacting support.
-
-## Idempotency
-
-Deposits and withdrawals on the disbursement account require an `idempotencyKey` 8–200 chars. See [Idempotency](/developer-tools/idempotency).
-
-## Related
-
-- [Disbursement tokens](/reference/disbursement-tokens)
-- [Banks & MoMo withdrawal](/reference/banks-and-momo)
+Listen for `payout.completed` and `payout.failed` instead of waiting a fixed time. See [Webhooks](/developer-tools/webhooks#payouts).

@@ -15,7 +15,7 @@ Quote with **`POST /v2/quotes`**, then execute with **`POST /v2/buys`** or **`PO
 ## Requirements
 
 - **Signed quotes.** `POST /v2/quotes` must carry `Morapay-Key`, `Morapay-Timestamp` and `Morapay-Signature` ([Signing requests](/getting-started/authentication#signing-requests)). Unsigned calls get `401` `auth.unauthorized` "Sign this request with your API key." The quote belongs to your business; another business's buy or sell cannot use it (`403` `auth.forbidden`).
-- **LIVE verification.** LIVE buys and sells need at least one business owner with completed identity verification (KYC). KYB is optional and raises limits. Otherwise: `403` [`account.verification_required`](/errors/codes/account-verification-required).
+- **LIVE verification.** LIVE buys and sells need at least one business owner with completed identity verification (KYC). KYB is optional and raises limits. Otherwise: `403` [`account.verification_required`](/errors/error-codes#account-and-verification).
 - **Rails.** `rail` is `momo` (GHS mobile money; `mobile_money` also accepted) or `bank` (GHS or NGN bank). `country` is `GH` or `NG`; omitted, it follows the currency.
 - **LIVE only.** Buys and sells need a LIVE key. TEST keys can quote; a TEST buy or sell gets `403` `auth.forbidden` with issue `live_only`.
 
@@ -23,11 +23,17 @@ Quote with **`POST /v2/quotes`**, then execute with **`POST /v2/buys`** or **`PO
 
 | Direction | Corridor | Min | Max |
 |-----------|----------|-----|-----|
-| Buy | GHS, mobile money | 50 GHS | 2,900 GHS |
+| Buy | GHS, mobile money | 20 GHS | 9,900 GHS |
 | Buy | NGN | 3,000 NGN | 5,000,000 NGN |
 | Sell | USDC or USDT → GHS / NGN | 4 | 7,000 |
 
-Other sell tokens are checked on the USDC they convert to. Your business may have its own range. A quote outside the live range is refused with `amount_out_of_range` and the range in `message`.
+The buy range can change during the day. Read it before you show a form (no signature):
+
+```bash
+curl -s "https://api.morapay.io/api/public/ramp/limits?currency=GHS"
+```
+
+Use `data.buy` (`minFiat`, `maxFiat`) and `data.sell` (`minToken`, `maxToken`). Other sell tokens are checked on the USDC they convert to. Your business may have its own range. A quote outside the live range is refused with `amount_out_of_range` and the range in `message`.
 
 Fees are included in the quoted `receive.amount`; there is no separate fee line.
 
@@ -50,7 +56,7 @@ Set `network_asset` on the quote as `<CHAIN>_<TOKEN>`. The quoted chain is the c
 | `TRON_USDT` | Tron |
 | `BITCOIN_BTC` | Bitcoin |
 
-Other chain codes: `CRONOS`, `MONAD`, `FANTOM`, `ZKSYNC`, `SCROLL`, `LINEA`, `BLAST`, `SUI`. The token must be offered on that chain for the direction. USDC on Tron is not supported. Unknown or reversed values (`USDC_BASE`) get `400` [`money.unsupported_asset`](/errors/codes/money-unsupported-asset). `destination_wallet` must be an address on the quoted chain.
+Other chain codes: `CRONOS`, `MONAD`, `FANTOM`, `ZKSYNC`, `SCROLL`, `LINEA`, `BLAST`, `SUI`. The token must be offered on that chain for the direction. USDC on Tron is not supported. Unknown or reversed values (`USDC_BASE`) get `400` [`money.unsupported_asset`](/errors/error-codes#money). `destination_wallet` must be an address on the quoted chain.
 
 **Buys** always quote `receive_currency: "USDC"`; `network_asset` picks the chain and token delivered. The quote's `receive.amount` is that USDC. On any `network_asset` other than `BASE_USDC`, the buy's `receive` is the estimated amount of the delivered token after network costs, and becomes the delivered amount when delivery completes.
 
@@ -62,39 +68,20 @@ An asset can sometimes be quoted while buys or sells of it are off. The buy or s
 
 <CodeGroup>
 
-```bash cURL
-BODY='{"direction":"buy","pay":{"currency":"GHS","amount":"100.00"},"receive_currency":"USDC","rail":"momo","country":"GH","network_asset":"SOLANA_USDC"}'
-# morapay_sign: see Authentication > Signing requests
-eval "$(morapay_sign POST /v2/quotes "$BODY")"
-curl -s -X POST "https://api.morapay.io/v2/quotes" \
-  -H "Content-Type: application/json" \
-  -H "Morapay-Key: $MORAPAY_PUBLIC_KEY" \
-  -H "Morapay-Timestamp: $TS" \
-  -H "Morapay-Signature: $SIG" \
-  -d "$BODY"
-```
-
 ```javascript Node.js
-// signedFetch: see Authentication > Signing requests
-const quote = await signedFetch("POST", "/v2/quotes", {
+const { data: quote } = await morapay("POST", "/v2/quotes", {
   direction: "buy",
   pay: { currency: "GHS", amount: "100.00" },
   receive_currency: "USDC",
   rail: "momo",
   country: "GH",
   network_asset: "SOLANA_USDC",
-}).then((r) => r.json());
+});
 ```
 
-```typescript SDK
-const quote = await morapay.quotes.create({
-  direction: "buy",
-  pay: { currency: "GHS", amount: "100.00" },
-  receiveCurrency: "USDC",
-  rail: "momo",
-  country: "GH",
-  networkAsset: "SOLANA_USDC",
-});
+```bash Shell
+morapay POST /v2/quotes \
+  '{"direction":"buy","pay":{"currency":"GHS","amount":"100.00"},"receive_currency":"USDC","rail":"momo","country":"GH","network_asset":"SOLANA_USDC"}'
 ```
 
 </CodeGroup>
@@ -117,37 +104,20 @@ const quote = await morapay.quotes.create({
 
 `destination_wallet` is required. For GHS mobile money send `payment_method: "mobile_money"`, `phone_number` (E.164) and `network_provider` (e.g. `MTN`).
 
-<CodeGroup>
-
 ```javascript Node.js
-const buy = await signedFetch(
+const { data: buy } = await morapay(
   "POST",
   "/v2/buys",
   {
-    quote_id: quote.data.quote_id,
+    quote_id: quote.quote_id,
     destination_wallet: "<Solana address>",
     payment_method: "mobile_money",
     phone_number: "+233201234567",
     network_provider: "MTN",
   },
-  { "Idempotency-Key": "order_8842_buy" }
-).then((r) => r.json());
-```
-
-```typescript SDK
-const buy = await morapay.buys.create(
-  {
-    quoteId: quote.quoteId,
-    destinationWallet: "<Solana address>",
-    paymentMethod: "mobile_money",
-    phoneNumber: "+233201234567",
-    networkProvider: "MTN",
-  },
-  { idempotencyKey: "order_8842_buy" },
+  "order_8842_buy"
 );
 ```
-
-</CodeGroup>
 
 ```json 201 Created
 {
@@ -248,7 +218,7 @@ Refusals carry the reason in `error.details`:
 | 422 | `order_rejected` | The order was refused; `message` says why. |
 | any | `order_created` | An order was opened before the refusal; `message` names its reference. |
 
-`503` [`api.service_unavailable`](/errors/codes/api-service-unavailable) without details is a temporary outage: retry with the same `Idempotency-Key`.
+`503` [`api.service_unavailable`](/errors/error-codes#availability) without details is a temporary outage: retry with the same `Idempotency-Key`.
 
 ## Start a sell
 

@@ -5,7 +5,7 @@ description: "Hosted checkout sessions, customer pay, and payment confirmation."
 
 Checkouts are time-bound payment sessions. Merchants create them on **`POST /v2/checkouts`**; customers pay on **`POST /v2/public/checkouts/{session_id}/pay`**; you confirm async flows on **`POST /v2/payments/{payment_id}/confirm`**.
 
-Base URL: `https://api.morapay.io`. Merchant routes require `Morapay-Key`, `Morapay-Timestamp`, and `Morapay-Signature: v1=…` with paths like `/v2/checkouts`.
+Base URL: `https://api.morapay.io`. Examples use the [Quickstart helper](/getting-started/quickstart#2-add-the-helper).
 
 ## Flow
 
@@ -27,37 +27,17 @@ Request and response fields: the **API reference** tab.
 
 <CodeGroup>
 
-```bash cURL
-curl -s -X POST "https://api.morapay.io/v2/checkouts" \
-  -H "Content-Type: application/json" \
-  -H "Morapay-Key: pk_test_example" \
-  -H "Morapay-Timestamp: $TIMESTAMP" \
-  -H "Morapay-Signature: v1=$SIGNATURE" \
-  -d '{"amount":{"amount":"75.00","currency":"GHS"},"reference":"order_8842","expires_in_seconds":7200}'
+```bash Shell
+morapay POST /v2/checkouts \
+  '{"amount":{"amount":"75.00","currency":"GHS"},"reference":"order_8842","expires_in_seconds":7200}'
 ```
 
 ```javascript Node.js
-import { createHash, createHmac } from "node:crypto";
-
-const sign = (pk, sk, method, path, body = "") => {
-  const ts = String(Math.floor(Date.now() / 1000));
-  const h = createHash("sha256").update(body, "utf8").digest("hex");
-  const key = createHash("sha256").update(sk, "utf8").digest();
-  const sig = createHmac("sha256", key).update(`${ts}.${method}.${path}.${h}`, "utf8").digest("hex");
-  return { "Morapay-Key": pk, "Morapay-Timestamp": ts, "Morapay-Signature": `v1=${sig}` };
-};
-
-const body = JSON.stringify({
+const { data: checkout } = await morapay("POST", "/v2/checkouts", {
   amount: { amount: "75.00", currency: "GHS" },
   reference: "order_8842",
   expires_in_seconds: 7200,
 });
-const res = await fetch("https://api.morapay.io/v2/checkouts", {
-  method: "POST",
-  headers: { ...sign("pk_test_example", "sk_test_example", "POST", "/v2/checkouts", body), "Content-Type": "application/json" },
-  body,
-});
-const { data: checkout } = await res.json();
 ```
 
 </CodeGroup>
@@ -92,14 +72,10 @@ curl -s -X POST "https://api.morapay.io/v2/public/checkouts/550e8400-e29b-41d4-a
 
 ## Confirm payment (merchant or server)
 
-```bash
-curl -s -X POST "https://api.morapay.io/v2/payments/7f3a9c2e-1b4d-4e8a-9f6c-2d5e8a1b4c3d/confirm" \
-  -H "Content-Type: application/json" \
-  -H "Idempotency-Key: confirm_checkout_8842" \
-  -H "Morapay-Key: pk_test_example" \
-  -H "Morapay-Timestamp: $TIMESTAMP" \
-  -H "Morapay-Signature: v1=$SIGNATURE" \
-  -d '{"session_secret":"cs_k7Hx9mP2vQw8nR4tL6jY3aB5cD1eF0gH"}'
+```bash Shell
+morapay POST /v2/payments/7f3a9c2e-1b4d-4e8a-9f6c-2d5e8a1b4c3d/confirm \
+  '{"session_secret":"cs_k7Hx9mP2vQw8nR4tL6jY3aB5cD1eF0gH"}' \
+  confirm_checkout_8842
 ```
 
 <Tip>

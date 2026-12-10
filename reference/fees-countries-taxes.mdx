@@ -18,27 +18,23 @@ Morapay pricing is **quote-first**: every product exposes a quote or settlement 
 | Checkout payer total | Priced inside `POST /v2/checkouts` / public pay routes |
 | Single payout | `POST /v2/payouts` (amount and recipient on the body per OpenAPI) |
 
-```bash
-curl -s -X POST "https://api.morapay.io/v2/quotes" \
-  -H "Content-Type: application/json" \
-  -H "Morapay-Key: pk_test_example" \
-  -H "Morapay-Timestamp: $TIMESTAMP" \
-  -H "Morapay-Signature: v1=$SIGNATURE" \
-  -d '{"direction":"buy","pay":{"amount":"100.00","currency":"GHS"},"receive_currency":"USDC","rail":"momo","country":"GH"}'
+```bash Shell
+morapay POST /v2/quotes \
+  '{"direction":"buy","pay":{"amount":"100.00","currency":"GHS"},"receive_currency":"USDC","rail":"momo","country":"GH"}'
 ```
 
 ## Fees by product
 
 ### Payment links & checkout
 
-**Crypto checkout:** Morapay applies a platform fee on the transaction, percentage plus FX spread at settlement. Price with `POST /v2/quotes` before checkout. Example: buy with **100.00 GHS** and receive **USDC** (settlement on Base, chain ID 8453 in production).
+**Crypto checkout:** price with `POST /v2/quotes` before checkout. Fees are included in `receive.amount`.
 
 **Fiat checkout:** MoMo, bank, and card processing fees depend on your business country and the payer payment method. Morapay supports two fee modes:
 
 | Mode | Who pays processing |
 |------|---------------------|
 | **Pass to customer** | Payer sees `payerTotalMajor` (invoice + processing) |
-| **Absorb by merchant** | Payer pays invoice amount; fees deducted from your clearing |
+| **Absorb by merchant** | Payer pays invoice amount; fees come out of your settlement |
 
 Create a checkout session with `POST /v2/checkouts` (or load a payment link via `GET /v2/public/links/{id}`) and read payer totals from the session or hosted checkout response before rendering UI. See [Checkouts and payments](/guides/checkouts-and-payments).
 
@@ -46,7 +42,7 @@ Supported fiat checkout currencies: **GHS** and **NGN** for MoMo and bank transf
 
 ### Payouts
 
-Payouts debit treasury liquidity for the fiat amount sent to the recipient. Fees depend on rail, country, and whether the payout is scheduled — confirm totals in the `POST /v2/payouts` response and OpenAPI schemas.
+Fees depend on rail and country. The `POST /v2/payouts` response has the total.
 
 ### Merchant withdrawals
 
@@ -95,10 +91,10 @@ For account-specific fee schedules or enterprise pricing, contact [support@morap
     Create a checkout with `POST /v2/checkouts` or present a payment link, then read the payer total fields returned for the chosen rail (`card`, `mobile_money`, or `bank_transfer`). See [Checkouts and payments](/guides/checkouts-and-payments).
   </Accordion>
   <Accordion title="How are payout fees calculated?">
-    Fiat payout fees depend on rail, country, and treasury funding path. Confirm totals in the `POST /v2/payouts` response and OpenAPI schemas before moving money.
+    By rail and country. The `POST /v2/payouts` response has the total.
   </Accordion>
   <Accordion title="Do fees change between TEST and LIVE?">
-    Fee **structure** is the same. TEST uses testnet chains and sandbox rails; LIVE uses production carriers and mainnet settlement. Always quote in the environment matching your API keys.
+    No. Quote with the key you will pay with.
   </Accordion>
   <Accordion title="Which countries can my business operate in?">
     See [Countries & fiat](/reference/countries-and-fiat) for supported countries, currencies, and rails. Your business country determines which processing rate table applies to card checkout.
