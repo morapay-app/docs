@@ -19,4 +19,3 @@ Start with **`POST /v2/kyc`** (an end user) or **`POST /v2/kyb`** (your business
 - **`session_id`** is the only id you need. Keep it with your user.
 - **`status`**: `pending`, `in_review`, `approved`, `declined` or `unknown`. `identity` is set once `approved`.
 - Sessions are scoped to the API key's business and the signed-in user. Another business gets `404`.
-- To issue a card from an approved session, pass it as `kyc_session_id` to `POST /v2/cardholders` or `POST /v2/cardholders/{id}/kyc-sessions`.
