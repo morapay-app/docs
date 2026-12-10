@@ -108,6 +108,15 @@ Transaction events do not include an amount or currency.
 }
 ```
 
+### Transfers
+
+| Event | When |
+|-------|------|
+| `transfer.created` | The transfer is open and the payer can pay. |
+| `transfer.status_updated` | Each change. |
+
+On a `v2` endpoint, `data` is the body of [`GET /v2/transfers/{reference}`](/guides/fiat-transfers#status).
+
 ### Crypto collections
 
 | Event | When |
@@ -215,8 +224,6 @@ On a `v1` endpoint, `data.object` is `ramp_transaction`: `data.payment.bankDepos
 
 Sign the **raw request body string** with HMAC-SHA256 using the endpoint secret. Compare to `Morapay-Signature`:
 
-<CodeGroup>
-
 ```javascript Node.js
 import { createHmac, timingSafeEqual } from "node:crypto";
 
@@ -232,13 +239,6 @@ export function verifyMorapayWebhook(rawBody, signatureHeader, secret) {
   }
 }
 ```
-
-```bash cURL (test vector)
-# expected = HMAC-SHA256(secret, rawBody) as lowercase hex
-# header: Morapay-Signature: sha256=<expected>
-```
-
-</CodeGroup>
 
 <Note>
   Parse JSON only **after** verification. Re-serialized JSON will not match the signature.

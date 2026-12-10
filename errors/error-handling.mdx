@@ -26,7 +26,7 @@ Failed v2 responses **do not** include `data`. They return an **`error`** object
 
 | Field | Use |
 |-------|-----|
-| `error.code` | Branch in code; maps to docs under `/errors/codes/*` |
+| `error.code` | Branch in code; listed on [Error codes](/errors/error-codes) |
 | `error.message` | Human-readable catalog sentence (safe to log) |
 | `error.details` | Field-level validation issues when present |
 | `meta.request_id` | Support correlation |
@@ -54,29 +54,12 @@ const code = payload?.error?.code ?? payload?.code;
 const requestId = payload?.meta?.request_id ?? payload?.requestId;
 ```
 
-## Ramp and idempotency codes
+## Codes
 
-| Code | HTTP | Meaning |
-|------|------|---------|
-| [`account.verification_required`](/errors/codes/account-verification-required) | 403 | LIVE ramps need a business owner with completed KYC |
-| [`money.unsupported_asset`](/errors/codes/money-unsupported-asset) | 400 | Unknown `network_asset`, currency or rail |
-| [`money.invalid_amount`](/errors/codes/money-invalid-amount) | 400 | Amount format or range |
-| [`idempotency.key_required`](/errors/codes/idempotency-key-required) | 400 | Missing `Idempotency-Key` |
-| [`idempotency.key_invalid`](/errors/codes/idempotency-key-invalid) | 400 | Bad `Idempotency-Key` format |
-| [`idempotency.conflict`](/errors/codes/idempotency-conflict) | 409 | Key reused with a different body |
-| [`idempotency.in_progress`](/errors/codes/idempotency-in-progress) | 409 | First request still running |
-| [`resource.gone`](/errors/codes/resource-gone) | 410 | Retired route |
-| [`api.service_unavailable`](/errors/codes/api-service-unavailable) | 503 | Temporary. Retry with the same `Idempotency-Key` |
-| `pagination.invalid_cursor` | 400 | Bad `cursor`; use `meta.next_cursor` as returned |
-| `request.payload_too_large` | 413 | Body too large |
-| `request.unsupported_media_type` | 415 | Send `Content-Type: application/json` |
+Every code is on [Error codes](/errors/error-codes).
 
 On buys and sells, `error.details[].code` says what to do: see [Quotes and ramp errors](/guides/quotes-and-ramp#errors).
 
 ## Rate limits
 
 `429` responses use `error.code` `api.rate_limited`. Back off with jitter and honor `Retry-After` when present.
-
-## Error code index
-
-Browse [Error codes](/errors/codes/auth-unauthorized) in the sidebar. Codes are generated from the platform catalog and align with v2 responses.

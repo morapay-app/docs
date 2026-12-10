@@ -5,7 +5,7 @@ description: "Create and manage merchant payment links and load the public check
 
 **Payment links** are reusable checkout entry points. Merchants manage them under **`/v2/links`**; customers open **`GET /v2/public/links/{id}`** without API keys.
 
-Authenticated calls use `Morapay-Key: pk_test_example` and an HMAC signature. The signed path must match the request, including query strings such as `/v2/links?page=1&limit=20`.
+Examples use the [Quickstart helper](/getting-started/quickstart#2-add-the-helper).
 
 ## Merchant CRUD
 
@@ -22,32 +22,16 @@ Deactivate a link with `PATCH` and `"is_active": false` (there is no delete verb
 
 <CodeGroup>
 
-```bash cURL
-curl -s -X POST "https://api.morapay.io/v2/links" \
-  -H "Content-Type: application/json" \
-  -H "Morapay-Key: pk_test_example" \
-  -H "Morapay-Timestamp: $TIMESTAMP" \
-  -H "Morapay-Signature: v1=$SIGNATURE" \
-  -d '{"title":"November invoice","currency":"GHS","amount":"150.00","is_active":true}'
+```bash Shell
+morapay POST /v2/links \
+  '{"title":"November invoice","currency":"GHS","amount":"150.00","is_active":true}'
 ```
 
 ```javascript Node.js
-import { createHash, createHmac } from "node:crypto";
-
-function sign(pk, sk, method, path, body = "") {
-  const ts = String(Math.floor(Date.now() / 1000));
-  const hash = createHash("sha256").update(body, "utf8").digest("hex");
-  const mac = createHmac("sha256", createHash("sha256").update(sk, "utf8").digest())
-    .update(`${ts}.${method}.${path}.${hash}`, "utf8").digest("hex");
-  return { "Morapay-Key": pk, "Morapay-Timestamp": ts, "Morapay-Signature": `v1=${mac}` };
-}
-
-const pk = "pk_test_example", sk = "sk_test_example";
-const body = JSON.stringify({ title: "November invoice", currency: "GHS", amount: "150.00", is_active: true });
-await fetch("https://api.morapay.io/v2/links", {
-  method: "POST",
-  headers: { ...sign(pk, sk, "POST", "/v2/links", body), "Content-Type": "application/json" },
-  body,
+const { data: link } = await morapay("POST", "/v2/links", {
+  title: "November invoice",
+  currency: "GHS",
+  amount: "150.00",
 });
 ```
 
@@ -71,16 +55,17 @@ await fetch("https://api.morapay.io/v2/links", {
 
 </ResponseExample>
 
+## Minimum amount
+
+A fixed amount must be worth at least $1 USD. Below it: `422` `request.validation_failed` with `{ "field": "amount", "code": "below_minimum" }`. Links without an `amount` let the payer choose.
+
 ## List links
 
-```bash
-curl -s "https://api.morapay.io/v2/links?page=1&limit=20" \
-  -H "Morapay-Key: pk_test_example" \
-  -H "Morapay-Timestamp: $TIMESTAMP" \
-  -H "Morapay-Signature: v1=$SIGNATURE"
+```bash Shell
+morapay GET '/v2/links?page=1&limit=20'
 ```
 
-List payloads return **`data.items`** plus pagination metadata (`page`, `limit`, `total` or cursor fields; see OpenAPI for the exact shape).
+Links are in `data.items`, with `page`, `limit`, `total` and `has_more`.
 
 ## Public read (customer)
 
@@ -124,3 +109,7 @@ Share the hosted pay page at `https://checkout.morapay.io/{public_code}` using t
 <Tip>
   Pair payment links with [Checkouts and payments](/guides/checkouts-and-payments) when you need a timed session instead of an open amount page.
 </Tip>
+
+## Webhooks
+
+Listen for `payment_link.paid`. See [Webhooks](/developer-tools/webhooks).

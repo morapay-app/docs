@@ -13,7 +13,7 @@ Quote with **`POST /v2/transfers/quotes`**, start with **`POST /v2/transfers`**,
 ## Requirements
 
 - **LIVE only.** TEST keys can quote. A TEST transfer gets `403` `auth.forbidden` with issue `live_only`.
-- **Verification.** Same as buys and sells: `403` [`account.verification_required`](/errors/codes/account-verification-required) until a business owner completes KYC.
+- **Verification.** Same as buys and sells: `403` [`account.verification_required`](/errors/error-codes#account-and-verification) until a business owner completes KYC.
 - **Idempotency.** `POST /v2/transfers` needs an `Idempotency-Key`. Retry with the same key and body to get the same answer.
 - **Key access.** A key with payouts off can quote, but `POST /v2/transfers` gets `403` `auth.keys.scope_forbidden`.
 

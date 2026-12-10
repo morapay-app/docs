@@ -5,6 +5,8 @@ description: "Pay out USDC or USDT from your balance."
 
 Send USDC or USDT from your balance to a saved crypto wallet recipient. Add wallets in the dashboard.
 
+Examples use the [Quickstart helper](/getting-started/quickstart#2-add-the-helper).
+
 | Method | Path | Purpose |
 |--------|------|---------|
 | `POST` | `/v2/crypto-payouts` | Create a payout |
@@ -14,14 +16,10 @@ Send USDC or USDT from your balance to a saved crypto wallet recipient. Add wall
 
 `Idempotency-Key` is required.
 
-```bash cURL
-curl -s -X POST "https://api.morapay.io/v2/crypto-payouts" \
-  -H "Content-Type: application/json" \
-  -H "Idempotency-Key: payout_2026-12-01_9c1d" \
-  -H "Morapay-Key: pk_live_example" \
-  -H "Morapay-Timestamp: $TIMESTAMP" \
-  -H "Morapay-Signature: v1=$SIGNATURE" \
-  -d '{"amount":{"amount":"250.00","currency":"USDC"},"network":"BASE","recipient_id":"rcp_5f0c8a1e2b3d4c5e6f708192a3b4c5d6"}'
+```bash Shell
+morapay POST /v2/crypto-payouts \
+  '{"amount":{"amount":"250.00","currency":"USDC"},"network":"BASE","recipient_id":"rcp_5f0c8a1e2b3d4c5e6f708192a3b4c5d6"}' \
+  payout_2026-12-01_9c1d
 ```
 
 | Field | Required | Notes |

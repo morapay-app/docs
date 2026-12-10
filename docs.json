@@ -45,7 +45,7 @@
   "footer": {
     "socials": {
       "x": "https://x.com/morapay",
-      "github": "https://github.com/morapay"
+      "github": "https://github.com/morapay-app"
     }
   },
   "seo": {
@@ -66,6 +66,26 @@
     {
       "source": "/",
       "destination": "/getting-started/quickstart"
+    },
+    {
+      "source": "/errors/codes/:slug*",
+      "destination": "/errors/error-codes"
+    },
+    {
+      "source": "/reference/disbursement-tokens",
+      "destination": "/guides/payouts"
+    },
+    {
+      "source": "/concepts/payment-links",
+      "destination": "/guides/payment-links"
+    },
+    {
+      "source": "/concepts/payouts-momo",
+      "destination": "/guides/payouts"
+    },
+    {
+      "source": "/codes/:slug*",
+      "destination": "/errors/error-codes"
     }
   ],
   "contextual": {
@@ -87,7 +107,7 @@
         {
           "anchor": "GitHub",
           "icon": "github",
-          "href": "https://github.com/morapay"
+          "href": "https://github.com/morapay-app"
         },
         {
           "anchor": "Support",
@@ -107,30 +127,22 @@
             "pages": [
               "getting-started/quickstart",
               "getting-started/authentication",
-              "getting-started/environments"
-            ]
-          },
-          {
-            "group": "Core concepts",
-            "icon": "lightbulb",
-            "pages": [
-              "concepts/responses-and-errors",
-              "concepts/payment-links",
-              "concepts/payouts-momo"
+              "getting-started/environments",
+              "concepts/responses-and-errors"
             ]
           },
           {
             "group": "Integration guides",
             "icon": "diagram-project",
             "pages": [
-              "guides/quotes-and-ramp",
-              "guides/fiat-transfers",
-              "guides/swaps",
               "guides/payment-links",
               "guides/checkouts-and-payments",
+              "guides/quotes-and-ramp",
+              "guides/fiat-transfers",
               "guides/payouts",
               "guides/crypto-collections",
               "guides/crypto-payouts",
+              "guides/swaps",
               "guides/bridges",
               "guides/identity-verification"
             ]
@@ -148,94 +160,7 @@
             "icon": "triangle-exclamation",
             "pages": [
               "errors/error-handling",
-              {
-                "group": "Error codes",
-                "pages": [
-                  {
-                    "group": "Ramp & idempotency",
-                    "pages": [
-                      "errors/codes/account-verification-required",
-                      "errors/codes/money-unsupported-asset",
-                      "errors/codes/money-invalid-amount",
-                      "errors/codes/idempotency-key-required",
-                      "errors/codes/idempotency-key-invalid",
-                      "errors/codes/idempotency-conflict",
-                      "errors/codes/idempotency-in-progress",
-                      "errors/codes/resource-gone"
-                    ]
-                  },
-                  {
-                    "group": "Authentication",
-                    "pages": [
-                      "errors/codes/auth-unauthorized",
-                      "errors/codes/auth-forbidden",
-                      "errors/codes/auth-keys-invalid",
-                      "errors/codes/auth-keys-revoked",
-                      "errors/codes/auth-keys-expired",
-                      "errors/codes/auth-keys-legacy-unsupported",
-                      "errors/codes/auth-keys-secret-in-header",
-                      "errors/codes/auth-keys-origin-not-allowed",
-                      "errors/codes/auth-signature-mismatch",
-                      "errors/codes/auth-signature-timestamp-expired",
-                      "errors/codes/auth-signature-incomplete",
-                      "errors/codes/auth-signature-missing",
-                      "errors/codes/auth-signature-invalid-timestamp",
-                      "errors/codes/auth-signature-invalid-format"
-                    ]
-                  },
-                  {
-                    "group": "KYB & permissions",
-                    "pages": [
-                      "errors/codes/kyb-forbidden",
-                      "errors/codes/kyb-blocked"
-                    ]
-                  },
-                  {
-                    "group": "Payment links",
-                    "pages": [
-                      "errors/codes/links-slug-duplicate"
-                    ]
-                  },
-                  {
-                    "group": "Payouts & treasury",
-                    "pages": [
-                      "errors/codes/payouts-momo-insufficient-balance",
-                      "errors/codes/payouts-network-carrier-down",
-                      "errors/codes/payouts-clearing-refund-failed"
-                    ]
-                  },
-                  {
-                    "group": "Crypto checkout",
-                    "pages": [
-                      "errors/codes/crypto-chain-unsupported",
-                      "errors/codes/crypto-slippage-exceeded"
-                    ]
-                  },
-                  {
-                    "group": "Resources & validation",
-                    "pages": [
-                      "errors/codes/resource-not-found",
-                      "errors/codes/resource-conflict",
-                      "errors/codes/request-invalid",
-                      "errors/codes/request-validation-failed"
-                    ]
-                  },
-                  {
-                    "group": "Platform & connectivity",
-                    "pages": [
-                      "errors/codes/api-rate-limited",
-                      "errors/codes/api-service-unavailable",
-                      "errors/codes/api-internal-error",
-                      "errors/codes/api-bad-gateway",
-                      "errors/codes/api-gateway-timeout",
-                      "errors/codes/api-connection-failed",
-                      "errors/codes/api-proxy-core-unconfigured",
-                      "errors/codes/api-proxy-signing-unconfigured",
-                      "errors/codes/api-proxy-core-unreachable"
-                    ]
-                  }
-                ]
-              }
+              "errors/error-codes"
             ]
           },
           {
@@ -275,7 +200,6 @@
               "reference/fees-countries-taxes",
               "reference/chains-and-tokens",
               "reference/banks-and-momo",
-              "reference/disbursement-tokens",
               "reference/payout-timing"
             ]
           }

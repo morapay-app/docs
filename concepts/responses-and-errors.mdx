@@ -72,45 +72,7 @@ Failed responses omit `data`:
 | `error.details` | Optional field-level issues |
 | `meta.request_id` | Log correlation id |
 
-## HTTP status mapping
-
-| Status | Typical `error.code` |
-|--------|----------------------|
-| `400` | `request.invalid`, `money.invalid_amount`, `money.unsupported_asset`, `idempotency.key_required`, `idempotency.key_invalid`, `pagination.invalid_cursor` |
-| `401` | `auth.unauthorized` |
-| `403` | `auth.forbidden`, `account.verification_required` |
-| `404` | `resource.not_found` |
-| `410` | `resource.gone` |
-| `413` | `request.payload_too_large` |
-| `415` | `request.unsupported_media_type` |
-| `409` | `resource.conflict`, `idempotency.conflict`, `idempotency.in_progress` |
-| `422` | `request.validation_failed` |
-| `429` | `api.rate_limited` |
-| `500` | `api.internal_error` |
-| `503` | `api.service_unavailable`: temporary. Retry with the same `Idempotency-Key`. |
-
-## Example: signed call that fails
-
-<CodeGroup>
-
-```bash cURL
-curl -s -X POST "https://api.morapay.io/v2/quotes" \
-  -H "Content-Type: application/json" \
-  -H "Morapay-Key: pk_test_example" \
-  -H "Morapay-Timestamp: $TIMESTAMP" \
-  -H "Morapay-Signature: v1=$SIGNATURE" \
-  -d '{"direction":"buy","pay":{"amount":"25.00","currency":"GHS"},"receive_currency":"USDC","rail":"momo"}'
-```
-
-```javascript Node.js
-const bad = await fetch("https://api.morapay.io/v2/quotes", { method: "POST", headers, body: tooSmallBody });
-const payload = await bad.json();
-if (payload.error) {
-  console.error(payload.error.code, payload.meta?.request_id);
-}
-```
-
-</CodeGroup>
+See [Error handling](/errors/error-handling) and [Error codes](/errors/error-codes).
 
 <Tip>
   An amount outside the range fails with `money.invalid_amount` and an `amount_out_of_range` detail whose `message` gives the range. Fix the amount and send it with a new `Idempotency-Key`.
