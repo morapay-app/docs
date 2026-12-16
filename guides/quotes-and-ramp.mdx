@@ -58,7 +58,7 @@ Set `network_asset` on the quote as `<CHAIN>_<TOKEN>`. The quoted chain is the c
 
 Other chain codes: `CRONOS`, `MONAD`, `FANTOM`, `ZKSYNC`, `SCROLL`, `LINEA`, `BLAST`, `SUI`. The token must be offered on that chain for the direction. USDC on Tron is not supported. Unknown or reversed values (`USDC_BASE`) get `400` [`money.unsupported_asset`](/errors/error-codes#money). `destination_wallet` must be an address on the quoted chain.
 
-**Buys** always quote `receive_currency: "USDC"`; `network_asset` picks the chain and token delivered. The quote's `receive.amount` is that USDC. On any `network_asset` other than `BASE_USDC`, the buy's `receive` is the estimated amount of the delivered token after network costs, and becomes the delivered amount when delivery completes.
+**Buys** pick the chain and token delivered with `network_asset`. For USDC or USDT, quote `receive_currency: "USDC"`. For any other token (e.g. `BNB_MILAN`), `receive_currency` may be `"USDC"` or the token itself (`"MILAN"`); the quote's `receive` is in that token (`{"currency":"MILAN","amount":"34132.79"}`) and `rate` is token per unit paid. The buy's `receive` becomes the delivered amount when delivery completes.
 
 **Sells** pay in the `network_asset` token: `pay.currency` `USDC` or `USDT`, or the listed token itself (`BNB_MILAN` pays `MILAN`).
 
