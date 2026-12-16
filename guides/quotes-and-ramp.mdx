@@ -100,6 +100,8 @@ morapay POST /v2/quotes \
 }
 ```
 
+If your business has a markup set, the quote, buy and sell include `merchant_fee` (`percent`, `amount_usd`, `amount_fiat`). It is already inside `pay` and `receive`, and is credited to your balance when the order completes.
+
 ## Start a buy
 
 `destination_wallet` is required. For GHS mobile money send `payment_method: "mobile_money"`, `phone_number` (E.164) and `network_provider` (e.g. `MTN`).
