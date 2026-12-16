@@ -5981,7 +5981,7 @@
                         "type": "string"
                       },
                       "network_asset": {
-                        "description": "`<CHAIN>_<TOKEN>`, e.g. `BASE_USDC`, `SOLANA_USDC`, `BNB_USDT`, `BNB_MILAN`. CHAIN: BASE, ETHEREUM, ARBITRUM, OPTIMISM, POLYGON, BNB (`BSC` accepted), AVALANCHE, CELO, SOLANA, STELLAR, TRON, SUI, CRONOS, MONAD, FANTOM, ZKSYNC, SCROLL, LINEA, BLAST, BITCOIN, and XRPL or PI while enabled. TOKEN must be a buy target (buys) or sell source (sells) on that chain. USDC on TRON is not supported. Sell quotes for `BNB_MILAN` / `BNB_GRIOT` (`BSC_` accepted) pay in the token: `pay.currency` `MILAN` / `GRIOT`. Buy quotes for a token other than USDC / USDT on an EVM chain return `receive` in that token (`BNB_MILAN` → `MILAN`). Omitted: `BASE_USDC`. Anything else is 400 `money.unsupported_asset`. The quote's chain and token are exactly what the buy or sell uses.",
+                        "description": "`<CHAIN>_<TOKEN>`, e.g. `BASE_USDC`, `SOLANA_USDC`, `BNB_USDT`, `BNB_MILAN`. CHAIN: BASE, ETHEREUM, ARBITRUM, OPTIMISM, POLYGON, BNB (`BSC` accepted), AVALANCHE, CELO, SOLANA, STELLAR, TRON, SUI, CRONOS, MONAD, FANTOM, ZKSYNC, SCROLL, LINEA, BLAST, BITCOIN, and XRPL or PI while enabled. TOKEN must be a buy target (buys) or sell source (sells) on that chain. USDC on TRON is not supported. Sell quotes for `BNB_MILAN` / `BNB_GRIOT` (`BSC_` accepted) pay in the token: `pay.currency` `MILAN` / `GRIOT`. Buy quotes for a token other than USDC / USDT return `receive` in that token (`BNB_MILAN` → `MILAN`, `SOLANA_BONK` → `BONK`, `BITCOIN_BTC` in satoshis). Omitted: `BASE_USDC`. Anything else is 400 `money.unsupported_asset`. The quote's chain and token are exactly what the buy or sell uses.",
                         "maxLength": 64,
                         "minLength": 3,
                         "pattern": "^[A-Za-z0-9_-]+$",
@@ -6568,7 +6568,7 @@
             "name": "network_asset",
             "required": false,
             "schema": {
-              "description": "`<CHAIN>_<TOKEN>`, e.g. `BASE_USDC`, `SOLANA_USDC`, `BNB_USDT`, `BNB_MILAN`. CHAIN: BASE, ETHEREUM, ARBITRUM, OPTIMISM, POLYGON, BNB (`BSC` accepted), AVALANCHE, CELO, SOLANA, STELLAR, TRON, SUI, CRONOS, MONAD, FANTOM, ZKSYNC, SCROLL, LINEA, BLAST, BITCOIN, and XRPL or PI while enabled. TOKEN must be a buy target (buys) or sell source (sells) on that chain. USDC on TRON is not supported. Sell quotes for `BNB_MILAN` / `BNB_GRIOT` (`BSC_` accepted) pay in the token: `pay.currency` `MILAN` / `GRIOT`. Buy quotes for a token other than USDC / USDT on an EVM chain return `receive` in that token (`BNB_MILAN` → `MILAN`). Omitted: `BASE_USDC`. Anything else is 400 `money.unsupported_asset`. The quote's chain and token are exactly what the buy or sell uses.",
+              "description": "`<CHAIN>_<TOKEN>`, e.g. `BASE_USDC`, `SOLANA_USDC`, `BNB_USDT`, `BNB_MILAN`. CHAIN: BASE, ETHEREUM, ARBITRUM, OPTIMISM, POLYGON, BNB (`BSC` accepted), AVALANCHE, CELO, SOLANA, STELLAR, TRON, SUI, CRONOS, MONAD, FANTOM, ZKSYNC, SCROLL, LINEA, BLAST, BITCOIN, and XRPL or PI while enabled. TOKEN must be a buy target (buys) or sell source (sells) on that chain. USDC on TRON is not supported. Sell quotes for `BNB_MILAN` / `BNB_GRIOT` (`BSC_` accepted) pay in the token: `pay.currency` `MILAN` / `GRIOT`. Buy quotes for a token other than USDC / USDT return `receive` in that token (`BNB_MILAN` → `MILAN`, `SOLANA_BONK` → `BONK`, `BITCOIN_BTC` in satoshis). Omitted: `BASE_USDC`. Anything else is 400 `money.unsupported_asset`. The quote's chain and token are exactly what the buy or sell uses.",
               "maxLength": 64,
               "minLength": 3,
               "pattern": "^[A-Za-z0-9_-]+$",
@@ -22609,6 +22609,272 @@
           "System"
         ],
         "security": []
+      }
+    },
+    "/v2/buys/{id}/resend-prompt": {
+      "post": {
+        "operationId": "buys.resend_prompt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Validated on this operation. The key is not stored by the contract layer.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/IdempotencyKey"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "direction": {
+                          "enum": [
+                            "buy",
+                            "sell"
+                          ],
+                          "type": "string"
+                        },
+                        "id": {
+                          "maxLength": 128,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "merchant_fee": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "amount_fiat": {
+                              "anyOf": [
+                                {
+                                  "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "amount_usd": {
+                              "anyOf": [
+                                {
+                                  "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "percent": {
+                              "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "percent",
+                            "amount_usd",
+                            "amount_fiat"
+                          ],
+                          "type": "object"
+                        },
+                        "pay": {
+                          "$ref": "#/components/schemas/TokenAmount"
+                        },
+                        "payment": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/BuyPayment"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "receive": {
+                          "$ref": "#/components/schemas/TokenAmount"
+                        },
+                        "reference": {
+                          "maxLength": 128,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "pending",
+                            "succeeded",
+                            "failed",
+                            "unknown"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "reference",
+                        "direction",
+                        "status",
+                        "pay",
+                        "receive",
+                        "payment"
+                      ],
+                      "type": "object"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "idempotency.key_invalid, idempotency.key_required, money.invalid_amount, money.unsupported_asset, request.invalid"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "auth.unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "account.verification_required, auth.forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "resource.not_found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "idempotency.conflict, idempotency.in_progress, resource.conflict"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "resource.gone"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "request.payload_too_large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "request.unsupported_media_type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "request.validation_failed"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "api.rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "api.internal_error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "api.service_unavailable"
+          }
+        },
+        "summary": "Send a GHS buy's Mobile Money prompt again (same order, same number)",
+        "tags": [
+          "buys"
+        ]
       }
     }
   },

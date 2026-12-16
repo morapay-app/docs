@@ -58,7 +58,7 @@ Set `network_asset` on the quote as `<CHAIN>_<TOKEN>`. The quoted chain is the c
 
 Other chain codes: `CRONOS`, `MONAD`, `FANTOM`, `ZKSYNC`, `SCROLL`, `LINEA`, `BLAST`, `SUI`. The token must be offered on that chain for the direction. USDC on Tron is not supported. Unknown or reversed values (`USDC_BASE`) get `400` [`money.unsupported_asset`](/errors/error-codes#money). `destination_wallet` must be an address on the quoted chain.
 
-**Buys** pick the chain and token delivered with `network_asset`. For USDC or USDT, quote `receive_currency: "USDC"`. For any other token (e.g. `BNB_MILAN`), `receive_currency` may be `"USDC"` or the token itself (`"MILAN"`); the quote's `receive` is in that token (`{"currency":"MILAN","amount":"34132.79"}`) and `rate` is token per unit paid. The buy's `receive` becomes the delivered amount when delivery completes.
+**Buys** pick the chain and token delivered with `network_asset`. For USDC or USDT, quote `receive_currency: "USDC"`. For any other token (e.g. `BNB_MILAN`), `receive_currency` may be `"USDC"` or the token itself (`"MILAN"`); the quote's `receive` is in that token (`{"currency":"MILAN","amount":"34132.79"}`) and `rate` is token per unit paid (`BITCOIN_BTC`: satoshis). The buy's `receive` becomes the delivered amount when delivery completes.
 
 **Sells** pay in the `network_asset` token: `pay.currency` `USDC` or `USDT`, or the listed token itself (`BNB_MILAN` pays `MILAN`).
 
@@ -188,6 +188,16 @@ When `payment.requires_otp` is `true`, send the code the customer received. `Ide
 POST /v2/buys/{reference}/otp
 {"otp":"123456"}
 ```
+
+### Resend the Mobile Money prompt
+
+If the customer missed the prompt on a GHS buy, send it again with only the order id. Same order, same number: don't create a new buy. `Idempotency-Key` required (use a new key for each resend). The response is the buy.
+
+```bash
+POST /v2/buys/{reference}/resend-prompt
+```
+
+Once a minute and three times an hour per order; over that is `429` with `Retry-After`. An order no longer awaiting payment is `409`.
 
 ## Errors
 
