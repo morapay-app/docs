@@ -6132,6 +6132,43 @@
                         },
                         "receive": {
                           "$ref": "#/components/schemas/TokenAmount"
+                        },
+                        "merchant_fee": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "amount_fiat": {
+                              "anyOf": [
+                                {
+                                  "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "amount_usd": {
+                              "anyOf": [
+                                {
+                                  "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "percent": {
+                              "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "percent",
+                            "amount_usd",
+                            "amount_fiat"
+                          ],
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -6344,6 +6381,43 @@
                         },
                         "receive": {
                           "$ref": "#/components/schemas/Money"
+                        },
+                        "merchant_fee": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "amount_fiat": {
+                              "anyOf": [
+                                {
+                                  "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "amount_usd": {
+                              "anyOf": [
+                                {
+                                  "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "percent": {
+                              "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "percent",
+                            "amount_usd",
+                            "amount_fiat"
+                          ],
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -6880,6 +6954,43 @@
                             "unknown"
                           ],
                           "type": "string"
+                        },
+                        "merchant_fee": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "amount_fiat": {
+                              "anyOf": [
+                                {
+                                  "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "amount_usd": {
+                              "anyOf": [
+                                {
+                                  "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "percent": {
+                              "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "percent",
+                            "amount_usd",
+                            "amount_fiat"
+                          ],
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -7107,6 +7218,43 @@
                             "unknown"
                           ],
                           "type": "string"
+                        },
+                        "merchant_fee": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "amount_fiat": {
+                              "anyOf": [
+                                {
+                                  "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "amount_usd": {
+                              "anyOf": [
+                                {
+                                  "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "percent": {
+                              "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "percent",
+                            "amount_usd",
+                            "amount_fiat"
+                          ],
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -7567,6 +7715,43 @@
                             "unknown"
                           ],
                           "type": "string"
+                        },
+                        "merchant_fee": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "amount_fiat": {
+                              "anyOf": [
+                                {
+                                  "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "amount_usd": {
+                              "anyOf": [
+                                {
+                                  "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "percent": {
+                              "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "percent",
+                            "amount_usd",
+                            "amount_fiat"
+                          ],
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -7865,6 +8050,43 @@
                             "unknown"
                           ],
                           "type": "string"
+                        },
+                        "merchant_fee": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "amount_fiat": {
+                              "anyOf": [
+                                {
+                                  "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "amount_usd": {
+                              "anyOf": [
+                                {
+                                  "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "percent": {
+                              "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "percent",
+                            "amount_usd",
+                            "amount_fiat"
+                          ],
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -8114,6 +8336,43 @@
                             "unknown"
                           ],
                           "type": "string"
+                        },
+                        "merchant_fee": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "amount_fiat": {
+                              "anyOf": [
+                                {
+                                  "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "amount_usd": {
+                              "anyOf": [
+                                {
+                                  "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "percent": {
+                              "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "percent",
+                            "amount_usd",
+                            "amount_fiat"
+                          ],
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -8597,6 +8856,43 @@
                             "unknown"
                           ],
                           "type": "string"
+                        },
+                        "merchant_fee": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "amount_fiat": {
+                              "anyOf": [
+                                {
+                                  "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "amount_usd": {
+                              "anyOf": [
+                                {
+                                  "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "percent": {
+                              "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "percent",
+                            "amount_usd",
+                            "amount_fiat"
+                          ],
+                          "type": "object"
                         }
                       },
                       "required": [
