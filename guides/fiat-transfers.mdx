@@ -51,21 +51,19 @@ A quote is valid for 5 minutes, can be used once, and only by your business. `re
 
 ## Start
 
-`payer.name` is required. The other fields depend on the direction:
-
 | Direction | `payer` | `recipient` |
 |-----------|---------|-------------|
-| `NGN_TO_GHS` | `name` | `name`, `phone_number`, `network_provider` (`MTN`, `TELECEL`, `AIRTELTIGO`) |
+| `NGN_TO_GHS` | `account_number` (10 digits), `bank_code`; `name` optional | `name`, `phone_number`, `network_provider` (`MTN`, `TELECEL`, `AIRTELTIGO`) |
 | `GHS_TO_NGN` | `name`, `phone_number`, `network_provider` | `name`, `bank_code`, `account_number` (10 digits) |
 
-The recipient's name must match the account holder.
+For `NGN_TO_GHS`, `payer` is the NGN account the payer sends from. The bank's name on it is used as the payer name; a `name` you send must match it. The recipient's name must match the account holder. `bank_code` comes from the [bank list](/guides/quotes-and-ramp#bank-codes).
 
 ```json Request
 POST /v2/transfers
 Idempotency-Key: tr_2026_12_04_a
 {
   "quote_id": "4f3c2a9e-7b1d-4c55-9a0e-2d6b8f1e3c70",
-  "payer": { "name": "Ada Obi" },
+  "payer": { "account_number": "0123456789", "bank_code": "058" },
   "recipient": { "name": "Ama Serwaa", "phone_number": "0245839172", "network_provider": "MTN" }
 }
 ```

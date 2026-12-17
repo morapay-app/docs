@@ -149,7 +149,12 @@ const { data: buy } = await morapay(
 
 `payment` says how the customer pays. Mobile money: `prompt_sent` is `false` when no prompt went out (`prompt_error` says why); the customer can approve with `fallback_steps`. Bank (NGN): transfer `bank_deposit.amount` to `bank_deposit`.
 
-NGN bank buy (`payment_method: "bank"`, or omit it on a `bank` quote):
+NGN bank buy (`payment_method: "bank"`, or omit it on a `bank` quote). Send the account the customer pays from: `payer_account_number` (10 digits) and `payer_bank_code` ([bank list](#bank-codes)). The bank's name on it is used as the payer name; `payer_account_name` is optional and must match it.
+
+```json Request
+{ "quote_id": "…", "destination_wallet": "<address>", "payer_account_number": "0123456789", "payer_bank_code": "058" }
+```
+
 
 ```json 201 Created
 {
