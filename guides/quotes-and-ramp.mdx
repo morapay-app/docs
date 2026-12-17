@@ -54,6 +54,7 @@ Set `network_asset` on the quote as `<CHAIN>_<TOKEN>`. The quoted chain is the c
 | `SOLANA_USDC` | Solana |
 | `STELLAR_USDC` | Stellar |
 | `TRON_USDT` | Tron |
+| `TRON_BTT` (buys) | Tron |
 | `BITCOIN_BTC` | Bitcoin |
 
 Other chain codes: `CRONOS`, `MONAD`, `FANTOM`, `ZKSYNC`, `SCROLL`, `LINEA`, `BLAST`, `SUI`. The token must be offered on that chain for the direction. USDC on Tron is not supported. Unknown or reversed values (`USDC_BASE`) get `400` [`money.unsupported_asset`](/errors/error-codes#money). `destination_wallet` must be an address on the quoted chain.
