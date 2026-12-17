@@ -6118,21 +6118,6 @@
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                           "type": "string"
                         },
-                        "pay": {
-                          "$ref": "#/components/schemas/QuotePayMoney"
-                        },
-                        "quote_id": {
-                          "maxLength": 128,
-                          "minLength": 8,
-                          "type": "string"
-                        },
-                        "rate": {
-                          "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]{1,12})?$",
-                          "type": "string"
-                        },
-                        "receive": {
-                          "$ref": "#/components/schemas/TokenAmount"
-                        },
                         "merchant_fee": {
                           "additionalProperties": false,
                           "properties": {
@@ -6169,6 +6154,21 @@
                             "amount_fiat"
                           ],
                           "type": "object"
+                        },
+                        "pay": {
+                          "$ref": "#/components/schemas/QuotePayMoney"
+                        },
+                        "quote_id": {
+                          "maxLength": 128,
+                          "minLength": 8,
+                          "type": "string"
+                        },
+                        "rate": {
+                          "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]{1,12})?$",
+                          "type": "string"
+                        },
+                        "receive": {
+                          "$ref": "#/components/schemas/TokenAmount"
                         }
                       },
                       "required": [
@@ -6367,21 +6367,6 @@
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                           "type": "string"
                         },
-                        "pay": {
-                          "$ref": "#/components/schemas/QuotePayMoney"
-                        },
-                        "quote_id": {
-                          "maxLength": 128,
-                          "minLength": 8,
-                          "type": "string"
-                        },
-                        "rate": {
-                          "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]{1,12})?$",
-                          "type": "string"
-                        },
-                        "receive": {
-                          "$ref": "#/components/schemas/Money"
-                        },
                         "merchant_fee": {
                           "additionalProperties": false,
                           "properties": {
@@ -6418,6 +6403,21 @@
                             "amount_fiat"
                           ],
                           "type": "object"
+                        },
+                        "pay": {
+                          "$ref": "#/components/schemas/QuotePayMoney"
+                        },
+                        "quote_id": {
+                          "maxLength": 128,
+                          "minLength": 8,
+                          "type": "string"
+                        },
+                        "rate": {
+                          "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]{1,12})?$",
+                          "type": "string"
+                        },
+                        "receive": {
+                          "$ref": "#/components/schemas/TokenAmount"
                         }
                       },
                       "required": [
@@ -6858,19 +6858,19 @@
                     "type": "string"
                   },
                   "payer_account_name": {
-                    "description": "NGN bank buys: full name on the bank account that sends the NGN. Required for NGN bank",
+                    "description": "NGN bank buys: optional. Checked against the bank's name for payer_account_number",
                     "maxLength": 120,
                     "minLength": 2,
                     "type": "string"
                   },
                   "payer_account_number": {
-                    "description": "NGN bank buys: the payer's account number, with payer_bank_code; checked against payer_account_name",
+                    "description": "NGN bank buys: required. The 10-digit account the NGN is sent from, with payer_bank_code. Its bank name is the payer name",
                     "maxLength": 32,
                     "minLength": 6,
                     "type": "string"
                   },
                   "payer_bank_code": {
-                    "description": "NGN bank buys: the payer's bank code",
+                    "description": "NGN bank buys: required. The paying account's bank code (GET /v2/banks?currency=NGN)",
                     "maxLength": 32,
                     "minLength": 1,
                     "type": "string"
@@ -6925,36 +6925,6 @@
                           "minLength": 1,
                           "type": "string"
                         },
-                        "pay": {
-                          "$ref": "#/components/schemas/TokenAmount"
-                        },
-                        "payment": {
-                          "anyOf": [
-                            {
-                              "$ref": "#/components/schemas/BuyPayment"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "receive": {
-                          "$ref": "#/components/schemas/TokenAmount"
-                        },
-                        "reference": {
-                          "maxLength": 128,
-                          "minLength": 1,
-                          "type": "string"
-                        },
-                        "status": {
-                          "enum": [
-                            "pending",
-                            "succeeded",
-                            "failed",
-                            "unknown"
-                          ],
-                          "type": "string"
-                        },
                         "merchant_fee": {
                           "additionalProperties": false,
                           "properties": {
@@ -6991,6 +6961,36 @@
                             "amount_fiat"
                           ],
                           "type": "object"
+                        },
+                        "pay": {
+                          "$ref": "#/components/schemas/TokenAmount"
+                        },
+                        "payment": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/BuyPayment"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "receive": {
+                          "$ref": "#/components/schemas/TokenAmount"
+                        },
+                        "reference": {
+                          "maxLength": 128,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "pending",
+                            "succeeded",
+                            "failed",
+                            "unknown"
+                          ],
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -7189,36 +7189,6 @@
                           "minLength": 1,
                           "type": "string"
                         },
-                        "pay": {
-                          "$ref": "#/components/schemas/TokenAmount"
-                        },
-                        "payment": {
-                          "anyOf": [
-                            {
-                              "$ref": "#/components/schemas/BuyPayment"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "receive": {
-                          "$ref": "#/components/schemas/TokenAmount"
-                        },
-                        "reference": {
-                          "maxLength": 128,
-                          "minLength": 1,
-                          "type": "string"
-                        },
-                        "status": {
-                          "enum": [
-                            "pending",
-                            "succeeded",
-                            "failed",
-                            "unknown"
-                          ],
-                          "type": "string"
-                        },
                         "merchant_fee": {
                           "additionalProperties": false,
                           "properties": {
@@ -7255,6 +7225,36 @@
                             "amount_fiat"
                           ],
                           "type": "object"
+                        },
+                        "pay": {
+                          "$ref": "#/components/schemas/TokenAmount"
+                        },
+                        "payment": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/BuyPayment"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "receive": {
+                          "$ref": "#/components/schemas/TokenAmount"
+                        },
+                        "reference": {
+                          "maxLength": 128,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "pending",
+                            "succeeded",
+                            "failed",
+                            "unknown"
+                          ],
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -7686,36 +7686,6 @@
                           "minLength": 1,
                           "type": "string"
                         },
-                        "pay": {
-                          "$ref": "#/components/schemas/TokenAmount"
-                        },
-                        "payment": {
-                          "anyOf": [
-                            {
-                              "$ref": "#/components/schemas/BuyPayment"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "receive": {
-                          "$ref": "#/components/schemas/TokenAmount"
-                        },
-                        "reference": {
-                          "maxLength": 128,
-                          "minLength": 1,
-                          "type": "string"
-                        },
-                        "status": {
-                          "enum": [
-                            "pending",
-                            "succeeded",
-                            "failed",
-                            "unknown"
-                          ],
-                          "type": "string"
-                        },
                         "merchant_fee": {
                           "additionalProperties": false,
                           "properties": {
@@ -7752,6 +7722,36 @@
                             "amount_fiat"
                           ],
                           "type": "object"
+                        },
+                        "pay": {
+                          "$ref": "#/components/schemas/TokenAmount"
+                        },
+                        "payment": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/BuyPayment"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "receive": {
+                          "$ref": "#/components/schemas/TokenAmount"
+                        },
+                        "reference": {
+                          "maxLength": 128,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "pending",
+                            "succeeded",
+                            "failed",
+                            "unknown"
+                          ],
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -7913,6 +7913,279 @@
         ]
       }
     },
+    "/v2/buys/{id}/resend-prompt": {
+      "post": {
+        "operationId": "buys.resend_prompt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Validated on this operation. The key is not stored by the contract layer.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/IdempotencyKey"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "direction": {
+                          "enum": [
+                            "buy",
+                            "sell"
+                          ],
+                          "type": "string"
+                        },
+                        "id": {
+                          "maxLength": 128,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "merchant_fee": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "amount_fiat": {
+                              "anyOf": [
+                                {
+                                  "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "amount_usd": {
+                              "anyOf": [
+                                {
+                                  "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "percent": {
+                              "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "percent",
+                            "amount_usd",
+                            "amount_fiat"
+                          ],
+                          "type": "object"
+                        },
+                        "pay": {
+                          "$ref": "#/components/schemas/TokenAmount"
+                        },
+                        "payment": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/BuyPayment"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "receive": {
+                          "$ref": "#/components/schemas/TokenAmount"
+                        },
+                        "reference": {
+                          "maxLength": 128,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "pending",
+                            "succeeded",
+                            "failed",
+                            "unknown"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "reference",
+                        "direction",
+                        "status",
+                        "pay",
+                        "receive",
+                        "payment"
+                      ],
+                      "type": "object"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "idempotency.key_invalid, idempotency.key_required, money.invalid_amount, money.unsupported_asset, request.invalid"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "auth.unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "account.verification_required, auth.forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "resource.not_found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "idempotency.conflict, idempotency.in_progress, resource.conflict"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "resource.gone"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "request.payload_too_large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "request.unsupported_media_type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "request.validation_failed"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "api.rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "api.internal_error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "api.service_unavailable"
+          }
+        },
+        "summary": "Send a GHS buy's Mobile Money prompt again (same order, same number)",
+        "tags": [
+          "Buys"
+        ],
+        "security": [
+          {
+            "key": [],
+            "timestamp": [],
+            "signature": []
+          }
+        ]
+      }
+    },
     "/v2/sells": {
       "post": {
         "operationId": "sells.create",
@@ -8021,36 +8294,6 @@
                           "minLength": 1,
                           "type": "string"
                         },
-                        "outcome": {
-                          "anyOf": [
-                            {
-                              "$ref": "#/components/schemas/RampOutcome"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "pay": {
-                          "$ref": "#/components/schemas/TokenAmount"
-                        },
-                        "receive": {
-                          "$ref": "#/components/schemas/TokenAmount"
-                        },
-                        "reference": {
-                          "maxLength": 128,
-                          "minLength": 1,
-                          "type": "string"
-                        },
-                        "status": {
-                          "enum": [
-                            "pending",
-                            "succeeded",
-                            "failed",
-                            "unknown"
-                          ],
-                          "type": "string"
-                        },
                         "merchant_fee": {
                           "additionalProperties": false,
                           "properties": {
@@ -8087,6 +8330,36 @@
                             "amount_fiat"
                           ],
                           "type": "object"
+                        },
+                        "outcome": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/RampOutcome"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "pay": {
+                          "$ref": "#/components/schemas/TokenAmount"
+                        },
+                        "receive": {
+                          "$ref": "#/components/schemas/TokenAmount"
+                        },
+                        "reference": {
+                          "maxLength": 128,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "pending",
+                            "succeeded",
+                            "failed",
+                            "unknown"
+                          ],
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -8307,36 +8580,6 @@
                           "minLength": 1,
                           "type": "string"
                         },
-                        "outcome": {
-                          "anyOf": [
-                            {
-                              "$ref": "#/components/schemas/RampOutcome"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "pay": {
-                          "$ref": "#/components/schemas/TokenAmount"
-                        },
-                        "receive": {
-                          "$ref": "#/components/schemas/TokenAmount"
-                        },
-                        "reference": {
-                          "maxLength": 128,
-                          "minLength": 1,
-                          "type": "string"
-                        },
-                        "status": {
-                          "enum": [
-                            "pending",
-                            "succeeded",
-                            "failed",
-                            "unknown"
-                          ],
-                          "type": "string"
-                        },
                         "merchant_fee": {
                           "additionalProperties": false,
                           "properties": {
@@ -8373,6 +8616,36 @@
                             "amount_fiat"
                           ],
                           "type": "object"
+                        },
+                        "outcome": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/RampOutcome"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "pay": {
+                          "$ref": "#/components/schemas/TokenAmount"
+                        },
+                        "receive": {
+                          "$ref": "#/components/schemas/TokenAmount"
+                        },
+                        "reference": {
+                          "maxLength": 128,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "pending",
+                            "succeeded",
+                            "failed",
+                            "unknown"
+                          ],
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -8827,36 +9100,6 @@
                           "minLength": 1,
                           "type": "string"
                         },
-                        "outcome": {
-                          "anyOf": [
-                            {
-                              "$ref": "#/components/schemas/RampOutcome"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "pay": {
-                          "$ref": "#/components/schemas/TokenAmount"
-                        },
-                        "receive": {
-                          "$ref": "#/components/schemas/TokenAmount"
-                        },
-                        "reference": {
-                          "maxLength": 128,
-                          "minLength": 1,
-                          "type": "string"
-                        },
-                        "status": {
-                          "enum": [
-                            "pending",
-                            "succeeded",
-                            "failed",
-                            "unknown"
-                          ],
-                          "type": "string"
-                        },
                         "merchant_fee": {
                           "additionalProperties": false,
                           "properties": {
@@ -8893,6 +9136,36 @@
                             "amount_fiat"
                           ],
                           "type": "object"
+                        },
+                        "outcome": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/RampOutcome"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "pay": {
+                          "$ref": "#/components/schemas/TokenAmount"
+                        },
+                        "receive": {
+                          "$ref": "#/components/schemas/TokenAmount"
+                        },
+                        "reference": {
+                          "maxLength": 128,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "pending",
+                            "succeeded",
+                            "failed",
+                            "unknown"
+                          ],
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -9079,8 +9352,19 @@
                   "payer": {
                     "additionalProperties": false,
                     "properties": {
+                      "account_number": {
+                        "description": "NGN_TO_GHS: required. The 10-digit NGN account the payer sends from, with bank_code. Its bank name is the payer name.",
+                        "pattern": "^[0-9]{10}$",
+                        "type": "string"
+                      },
+                      "bank_code": {
+                        "description": "NGN_TO_GHS: required. The payer's NGN bank code (GET /v2/banks?currency=NGN).",
+                        "maxLength": 32,
+                        "minLength": 2,
+                        "type": "string"
+                      },
                       "name": {
-                        "description": "Payer's full name. GHS_TO_NGN: the name on the Mobile Money account.",
+                        "description": "Payer's full name. GHS_TO_NGN: required, the name on the Mobile Money account. NGN_TO_GHS: optional, checked against the bank's name for account_number.",
                         "maxLength": 120,
                         "minLength": 2,
                         "type": "string"
@@ -9098,9 +9382,6 @@
                         "type": "string"
                       }
                     },
-                    "required": [
-                      "name"
-                    ],
                     "type": "object"
                   },
                   "quote_id": {
@@ -22905,272 +23186,6 @@
           "System"
         ],
         "security": []
-      }
-    },
-    "/v2/buys/{id}/resend-prompt": {
-      "post": {
-        "operationId": "buys.resend_prompt",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "maxLength": 128,
-              "minLength": 1,
-              "type": "string"
-            }
-          },
-          {
-            "description": "Validated on this operation. The key is not stored by the contract layer.",
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/IdempotencyKey"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "data": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "direction": {
-                          "enum": [
-                            "buy",
-                            "sell"
-                          ],
-                          "type": "string"
-                        },
-                        "id": {
-                          "maxLength": 128,
-                          "minLength": 1,
-                          "type": "string"
-                        },
-                        "merchant_fee": {
-                          "additionalProperties": false,
-                          "properties": {
-                            "amount_fiat": {
-                              "anyOf": [
-                                {
-                                  "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "amount_usd": {
-                              "anyOf": [
-                                {
-                                  "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "percent": {
-                              "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "percent",
-                            "amount_usd",
-                            "amount_fiat"
-                          ],
-                          "type": "object"
-                        },
-                        "pay": {
-                          "$ref": "#/components/schemas/TokenAmount"
-                        },
-                        "payment": {
-                          "anyOf": [
-                            {
-                              "$ref": "#/components/schemas/BuyPayment"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "receive": {
-                          "$ref": "#/components/schemas/TokenAmount"
-                        },
-                        "reference": {
-                          "maxLength": 128,
-                          "minLength": 1,
-                          "type": "string"
-                        },
-                        "status": {
-                          "enum": [
-                            "pending",
-                            "succeeded",
-                            "failed",
-                            "unknown"
-                          ],
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "reference",
-                        "direction",
-                        "status",
-                        "pay",
-                        "receive",
-                        "payment"
-                      ],
-                      "type": "object"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/ResponseMeta"
-                    }
-                  },
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "idempotency.key_invalid, idempotency.key_required, money.invalid_amount, money.unsupported_asset, request.invalid"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "auth.unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "account.verification_required, auth.forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "resource.not_found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "idempotency.conflict, idempotency.in_progress, resource.conflict"
-          },
-          "410": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "resource.gone"
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "request.payload_too_large"
-          },
-          "415": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "request.unsupported_media_type"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "request.validation_failed"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "api.rate_limited"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "api.internal_error"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "api.service_unavailable"
-          }
-        },
-        "summary": "Send a GHS buy's Mobile Money prompt again (same order, same number)",
-        "tags": [
-          "buys"
-        ]
       }
     }
   },
