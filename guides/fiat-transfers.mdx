@@ -1,6 +1,6 @@
 ---
-title: "NGN ↔ GHS transfers"
-description: "Send Naira to a Ghana mobile money wallet, or Cedis to a Nigerian bank account."
+title: "Fiat transfers"
+description: "Send money across borders: the payer pays in one currency and the recipient gets another."
 ---
 
 Quote with **`POST /v2/transfers/quotes`**, start with **`POST /v2/transfers`**, then read **`GET /v2/transfers/{reference}`**. Base URL: `https://api.morapay.io`. All are signed ([Signing requests](/getting-started/authentication#signing-requests)) and need a key with payout access.
@@ -19,12 +19,12 @@ Quote with **`POST /v2/transfers/quotes`**, start with **`POST /v2/transfers`**,
 
 ## Limits
 
-The range is stated in the pay currency and depends on the current price. A refusal says it, e.g. `Minimum amount is 6,000 NGN`.
+The range is stated in the pay currency and moves with the price: the minimum is about 4 USDC worth. A refusal says it, e.g. `Minimum amount is 6,100 NGN`. A business may have its own range.
 
 | Pay | Min (approx.) | Max |
 |-----|---------------|-----|
-| NGN | 6,000 NGN | 5,000,000 NGN, or 7,000 USDC worth |
-| GHS | 54 GHS | 2,900 GHS |
+| NGN | 6,100 NGN | 5,000,000 NGN |
+| GHS | 58 GHS | 2,900 GHS |
 
 ## Quote
 

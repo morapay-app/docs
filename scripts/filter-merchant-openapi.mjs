@@ -57,7 +57,7 @@ const TAG_NAMES = [
   ["rates", "Quotes and rates"],
   ["buys", "Buys"],
   ["sells", "Sells"],
-  ["transfers", "NGN ↔ GHS transfers"],
+  ["transfers", "Fiat transfers"],
   ["payouts", "Payouts"],
   ["recipients", "Recipients"],
   ["banks", "Recipients"],
