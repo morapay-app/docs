@@ -19,7 +19,7 @@ Quote with **`POST /v2/transfers/quotes`**, start with **`POST /v2/transfers`**,
 
 ## Limits
 
-The range is stated in the pay currency and moves with the price: the minimum is about 4 USDC worth. A refusal says it, e.g. `Minimum amount is 6,100 NGN`. A business may have its own range.
+The range is stated in the pay currency and moves with the price: the minimum is about 4 USDC worth. A refusal says it, e.g. `Minimum amount is 6,100 NGN`. A business may have its own range. For the exact range now, call **`GET /v2/limits?direction=transfer`**: `transfer.pay.by_receive` gives the pay range for each receive currency (e.g. `{"NGN": {"min": "62", "max": "2900", "unit": "GHS"}}`).
 
 | Pay | Min (approx.) | Max |
 |-----|---------------|-----|
