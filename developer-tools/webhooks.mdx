@@ -18,6 +18,8 @@ List and update endpoints with signed requests ([Authentication](/getting-starte
 | List deliveries | `GET /v2/deliveries` |
 | Retry delivery | `POST /v2/deliveries/{id}/retry` |
 
+To check your handler, use **Send test event** on an endpoint in the dashboard or `POST /v2/webhooks/{id}/test`: it sends one signed `webhook.test` event (`"test": true`, not retried, 5 per endpoint per 10 minutes) that shows in deliveries.
+
 When you create an endpoint in the dashboard, store the endpoint **secret** when shown; it is required to verify deliveries.
 
 ### Subscribe to ramp events
