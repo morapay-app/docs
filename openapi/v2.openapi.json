@@ -9652,9 +9652,9 @@
             "description": "api.service_unavailable"
           }
         },
-        "summary": "Start a GHS ↔ NGN transfer from a quote",
+        "summary": "Start a transfer from a quote",
         "tags": [
-          "NGN ↔ GHS transfers"
+          "Fiat transfers"
         ],
         "security": [
           {
@@ -9886,9 +9886,9 @@
             "description": "api.service_unavailable"
           }
         },
-        "summary": "Quote a GHS ↔ NGN transfer",
+        "summary": "Quote a transfer",
         "tags": [
-          "NGN ↔ GHS transfers"
+          "Fiat transfers"
         ],
         "security": [
           {
@@ -10126,9 +10126,9 @@
             "description": "api.service_unavailable"
           }
         },
-        "summary": "Read a GHS ↔ NGN transfer",
+        "summary": "Read a transfer",
         "tags": [
-          "NGN ↔ GHS transfers"
+          "Fiat transfers"
         ],
         "security": [
           {
@@ -10375,9 +10375,9 @@
             "description": "api.service_unavailable"
           }
         },
-        "summary": "Cancel a GHS ↔ NGN transfer that is still awaiting payment",
+        "summary": "Cancel a transfer that is still awaiting payment",
         "tags": [
-          "NGN ↔ GHS transfers"
+          "Fiat transfers"
         ],
         "security": [
           {
@@ -23209,7 +23209,7 @@
       "name": "Sells"
     },
     {
-      "name": "NGN ↔ GHS transfers"
+      "name": "Fiat transfers"
     },
     {
       "name": "Payouts"
