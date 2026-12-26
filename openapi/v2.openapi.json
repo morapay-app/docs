@@ -52,6 +52,14 @@
             "unit": "major"
           },
           {
+            "code": "UGX",
+            "max_amount": "99999999999999",
+            "max_integer_digits": 14,
+            "name": "Ugandan shilling",
+            "precision": 0,
+            "unit": "major"
+          },
+          {
             "code": "USD",
             "max_amount": "99999999999999.99",
             "max_integer_digits": 14,
@@ -73,6 +81,38 @@
             "max_integer_digits": 14,
             "name": "Tether",
             "precision": 6,
+            "unit": "major"
+          },
+          {
+            "code": "XAF",
+            "max_amount": "99999999999999",
+            "max_integer_digits": 14,
+            "name": "Central African CFA franc",
+            "precision": 0,
+            "unit": "major"
+          },
+          {
+            "code": "XOF",
+            "max_amount": "99999999999999",
+            "max_integer_digits": 14,
+            "name": "West African CFA franc",
+            "precision": 0,
+            "unit": "major"
+          },
+          {
+            "code": "RWF",
+            "max_amount": "99999999999999",
+            "max_integer_digits": 14,
+            "name": "Rwandan franc",
+            "precision": 0,
+            "unit": "major"
+          },
+          {
+            "code": "GMD",
+            "max_amount": "99999999999999.99",
+            "max_integer_digits": 14,
+            "name": "Gambian dalasi",
+            "precision": 2,
             "unit": "major"
           }
         ],
@@ -505,7 +545,7 @@
       },
       "Money": {
         "additionalProperties": false,
-        "description": "Money amount. `amount` is a base-10 decimal string, never a JSON number. Floats, NaN, Infinity, exponents, signs, thousands separators, and leading zeros are rejected. Zero and values above the asset maximum are rejected. Currency is case-insensitive and normalized to uppercase. The canonical amount pads the fraction to the asset precision. BTC is an integer number of sats; EUR allows 2 decimal places; GBP allows 2 decimal places; GHS allows 2 decimal places; KES allows 2 decimal places; NGN allows 2 decimal places; USD allows 2 decimal places; USDC allows 6 decimal places; USDT allows 6 decimal places.",
+        "description": "Money amount. `amount` is a base-10 decimal string, never a JSON number. Floats, NaN, Infinity, exponents, signs, thousands separators, and leading zeros are rejected. Zero and values above the asset maximum are rejected. Currency is case-insensitive and normalized to uppercase. The canonical amount pads the fraction to the asset precision. BTC is an integer number of sats; EUR allows 2 decimal places; GBP allows 2 decimal places; GHS allows 2 decimal places; KES allows 2 decimal places; NGN allows 2 decimal places; UGX allows no decimal places; USD allows 2 decimal places; USDC allows 6 decimal places; USDT allows 6 decimal places; XAF allows no decimal places; XOF allows no decimal places; RWF allows no decimal places; GMD allows 2 decimal places.",
         "properties": {
           "amount": {
             "maxLength": 40,
@@ -524,11 +564,16 @@
               "EUR",
               "GBP",
               "GHS",
+              "GMD",
               "KES",
               "NGN",
+              "RWF",
+              "UGX",
               "USD",
               "USDC",
-              "USDT"
+              "USDT",
+              "XAF",
+              "XOF"
             ]
           }
         },
@@ -592,7 +637,7 @@
       },
       "QuotePayMoney": {
         "additionalProperties": false,
-        "description": "Money amount. `amount` is a base-10 decimal string, never a JSON number. Floats, NaN, Infinity, exponents, signs, thousands separators, and leading zeros are rejected. Zero and values above the asset maximum are rejected. Currency is case-insensitive and normalized to uppercase. The canonical amount pads the fraction to the asset precision. BTC is an integer number of sats; EUR allows 2 decimal places; GBP allows 2 decimal places; GHS allows 2 decimal places; KES allows 2 decimal places; NGN allows 2 decimal places; USD allows 2 decimal places; USDC allows 6 decimal places; USDT allows 6 decimal places. On a sell, `currency` may also be a listed token named by `network_asset`: GRIOT allows 18 decimal places; MILAN allows 18 decimal places (e.g. `MILAN` with `BNB_MILAN`).",
+        "description": "Money amount. `amount` is a base-10 decimal string, never a JSON number. Floats, NaN, Infinity, exponents, signs, thousands separators, and leading zeros are rejected. Zero and values above the asset maximum are rejected. Currency is case-insensitive and normalized to uppercase. The canonical amount pads the fraction to the asset precision. BTC is an integer number of sats; EUR allows 2 decimal places; GBP allows 2 decimal places; GHS allows 2 decimal places; KES allows 2 decimal places; NGN allows 2 decimal places; UGX allows no decimal places; USD allows 2 decimal places; USDC allows 6 decimal places; USDT allows 6 decimal places; XAF allows no decimal places; XOF allows no decimal places; RWF allows no decimal places; GMD allows 2 decimal places. On a sell, `currency` may also be a listed token named by `network_asset`: GRIOT allows 18 decimal places; MILAN allows 18 decimal places (e.g. `MILAN` with `BNB_MILAN`).",
         "properties": {
           "amount": {
             "maxLength": 40,
@@ -611,11 +656,16 @@
               "EUR",
               "GBP",
               "GHS",
+              "GMD",
               "KES",
               "NGN",
+              "RWF",
+              "UGX",
               "USD",
               "USDC",
               "USDT",
+              "XAF",
+              "XOF",
               "GRIOT",
               "MILAN"
             ]
@@ -1329,7 +1379,7 @@
       },
       "TransferPayment": {
         "additionalProperties": false,
-        "description": "NGN_TO_GHS: transfer bank_deposit.amount to bank_deposit. GHS_TO_NGN: the payer approves the Mobile Money prompt.",
+        "description": "Paying NGN: transfer bank_deposit.amount to bank_deposit. Paying GHS, KES or UGX: the payer approves the mobile money prompt.",
         "properties": {
           "bank_deposit": {
             "anyOf": [
@@ -5948,6 +5998,428 @@
         "security": []
       }
     },
+    "/v2/limits": {
+      "get": {
+        "operationId": "limits.read",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "currency",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z]{3}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "direction",
+            "required": false,
+            "schema": {
+              "enum": [
+                "buy",
+                "sell",
+                "transfer"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "buy": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "max": {
+                                    "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
+                                    "type": "string"
+                                  },
+                                  "methods": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "min": {
+                                    "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
+                                    "type": "string"
+                                  },
+                                  "networks": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "unit": {
+                                    "maxLength": 8,
+                                    "minLength": 3,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "min",
+                                  "max",
+                                  "unit",
+                                  "methods",
+                                  "networks"
+                                ],
+                                "type": "object"
+                              },
+                              "country": {
+                                "$ref": "#/components/schemas/CountryCode"
+                              },
+                              "currency": {
+                                "maxLength": 3,
+                                "minLength": 3,
+                                "type": "string"
+                              },
+                              "sell": {
+                                "additionalProperties": false,
+                                "description": "min / max in USDC value of what is sold. `payout`: the local range paid out, where one applies.",
+                                "properties": {
+                                  "max": {
+                                    "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
+                                    "type": "string"
+                                  },
+                                  "methods": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "min": {
+                                    "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
+                                    "type": "string"
+                                  },
+                                  "networks": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "payout": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "max": {
+                                        "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
+                                        "type": "string"
+                                      },
+                                      "min": {
+                                        "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
+                                        "type": "string"
+                                      },
+                                      "unit": {
+                                        "maxLength": 8,
+                                        "minLength": 3,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "min",
+                                      "max",
+                                      "unit"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "unit": {
+                                    "maxLength": 8,
+                                    "minLength": 3,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "min",
+                                  "max",
+                                  "unit",
+                                  "methods",
+                                  "networks"
+                                ],
+                                "type": "object"
+                              },
+                              "transfer": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "pay": {
+                                    "additionalProperties": false,
+                                    "description": "min / max: the span across every receive currency; `by_receive` holds each pair's own range.",
+                                    "properties": {
+                                      "by_receive": {
+                                        "additionalProperties": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "max": {
+                                              "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
+                                              "type": "string"
+                                            },
+                                            "min": {
+                                              "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
+                                              "type": "string"
+                                            },
+                                            "unit": {
+                                              "maxLength": 8,
+                                              "minLength": 3,
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": [
+                                            "min",
+                                            "max",
+                                            "unit"
+                                          ],
+                                          "type": "object"
+                                        },
+                                        "description": "The exact pay range for each receive currency. min / max above span them all.",
+                                        "propertyNames": {
+                                          "type": "string"
+                                        },
+                                        "type": "object"
+                                      },
+                                      "max": {
+                                        "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
+                                        "type": "string"
+                                      },
+                                      "min": {
+                                        "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
+                                        "type": "string"
+                                      },
+                                      "receive_currencies": {
+                                        "items": {
+                                          "type": "string"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "unit": {
+                                        "maxLength": 8,
+                                        "minLength": 3,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "min",
+                                      "max",
+                                      "unit",
+                                      "receive_currencies",
+                                      "by_receive"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "receive": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "pay_currencies": {
+                                        "items": {
+                                          "type": "string"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "payout": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "max": {
+                                            "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
+                                            "type": "string"
+                                          },
+                                          "min": {
+                                            "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
+                                            "type": "string"
+                                          },
+                                          "unit": {
+                                            "maxLength": 8,
+                                            "minLength": 3,
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "min",
+                                          "max",
+                                          "unit"
+                                        ],
+                                        "type": "object"
+                                      }
+                                    },
+                                    "required": [
+                                      "pay_currencies"
+                                    ],
+                                    "type": "object"
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            },
+                            "required": [
+                              "currency",
+                              "country"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ],
+                      "type": "object"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "money.invalid_amount, money.unsupported_asset, request.invalid"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "auth.unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "account.verification_required, auth.forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "resource.not_found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "resource.conflict"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "resource.gone"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "request.payload_too_large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "request.unsupported_media_type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "request.validation_failed"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "api.rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "api.internal_error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "api.service_unavailable"
+          }
+        },
+        "summary": "Read the amount ranges available now, per currency and direction",
+        "tags": [
+          "Quotes and rates"
+        ],
+        "security": [
+          {
+            "key": [],
+            "timestamp": [],
+            "signature": []
+          }
+        ]
+      }
+    },
     "/v2/quotes": {
       "post": {
         "operationId": "quotes.create",
@@ -6049,11 +6521,16 @@
                           "EUR",
                           "GBP",
                           "GHS",
+                          "GMD",
                           "KES",
                           "NGN",
+                          "RWF",
+                          "UGX",
                           "USD",
                           "USDC",
-                          "USDT"
+                          "USDT",
+                          "XAF",
+                          "XOF"
                         ]
                       },
                       "to": {
@@ -6609,11 +7086,16 @@
                 "EUR",
                 "GBP",
                 "GHS",
+                "GMD",
                 "KES",
                 "NGN",
+                "RWF",
+                "UGX",
                 "USD",
                 "USDC",
-                "USDT"
+                "USDT",
+                "XAF",
+                "XOF"
               ]
             }
           },
@@ -9353,32 +9835,32 @@
                     "additionalProperties": false,
                     "properties": {
                       "account_number": {
-                        "description": "NGN_TO_GHS: required. The 10-digit NGN account the payer sends from, with bank_code. Its bank name is the payer name.",
+                        "description": "Paying NGN: required. The 10-digit NGN account the payer sends from, with bank_code. Its bank name is the payer name.",
                         "pattern": "^[0-9]{10}$",
                         "type": "string"
                       },
                       "bank_code": {
-                        "description": "NGN_TO_GHS: required. The payer's NGN bank code (GET /v2/banks?currency=NGN).",
+                        "description": "Paying NGN: required. The payer's NGN bank code (GET /v2/banks?currency=NGN).",
                         "maxLength": 32,
                         "minLength": 2,
                         "type": "string"
                       },
                       "name": {
-                        "description": "Payer's full name. GHS_TO_NGN: required, the name on the Mobile Money account. NGN_TO_GHS: optional, checked against the bank's name for account_number.",
+                        "description": "Payer's full name. Paying GHS: required, the name on the Mobile Money account. Paying UGX: required. Paying NGN: optional, checked against the bank's name for account_number.",
                         "maxLength": 120,
                         "minLength": 2,
                         "type": "string"
                       },
                       "network_provider": {
-                        "description": "GHS_TO_NGN: MTN, Telecel or AirtelTigo.",
+                        "description": "Paying GHS: MTN, Telecel or AirtelTigo. KES: mpesa. UGX: mtn or airtel.",
                         "maxLength": 64,
                         "minLength": 2,
                         "type": "string"
                       },
                       "phone_number": {
-                        "description": "GHS_TO_NGN: the payer's Mobile Money number (receives the prompt).",
+                        "description": "Paying GHS, KES or UGX: the payer's mobile money number (receives the prompt).",
                         "maxLength": 32,
-                        "minLength": 9,
+                        "minLength": 7,
                         "type": "string"
                       }
                     },
@@ -9394,12 +9876,12 @@
                     "additionalProperties": false,
                     "properties": {
                       "account_number": {
-                        "description": "GHS_TO_NGN: 10-digit NGN account number.",
+                        "description": "Receiving NGN: 10-digit NGN account number.",
                         "pattern": "^[0-9]{10}$",
                         "type": "string"
                       },
                       "bank_code": {
-                        "description": "GHS_TO_NGN: the recipient's NGN bank code.",
+                        "description": "Receiving NGN: the recipient's NGN bank code.",
                         "maxLength": 32,
                         "minLength": 2,
                         "type": "string"
@@ -9411,15 +9893,15 @@
                         "type": "string"
                       },
                       "network_provider": {
-                        "description": "NGN_TO_GHS: MTN, Telecel or AirtelTigo.",
+                        "description": "Receiving GHS: MTN, Telecel or AirtelTigo. KES: mpesa. UGX, RWF: mtn or airtel. XAF: mtn. GMD: afrimoney or qmoney. XOF: orange, mtn or moov.",
                         "maxLength": 64,
                         "minLength": 2,
                         "type": "string"
                       },
                       "phone_number": {
-                        "description": "NGN_TO_GHS: the recipient's Mobile Money number.",
+                        "description": "Receiving GHS, KES, UGX, XAF, RWF, GMD or XOF: the recipient's mobile money number.",
                         "maxLength": 32,
-                        "minLength": 9,
+                        "minLength": 7,
                         "type": "string"
                       }
                     },
@@ -9458,7 +9940,33 @@
                         "direction": {
                           "enum": [
                             "NGN_TO_GHS",
-                            "GHS_TO_NGN"
+                            "GHS_TO_NGN",
+                            "GHS_TO_KES",
+                            "GHS_TO_UGX",
+                            "GHS_TO_XAF",
+                            "GHS_TO_RWF",
+                            "GHS_TO_GMD",
+                            "GHS_TO_XOF",
+                            "NGN_TO_KES",
+                            "NGN_TO_UGX",
+                            "NGN_TO_XAF",
+                            "NGN_TO_RWF",
+                            "NGN_TO_GMD",
+                            "NGN_TO_XOF",
+                            "KES_TO_GHS",
+                            "KES_TO_NGN",
+                            "KES_TO_UGX",
+                            "KES_TO_XAF",
+                            "KES_TO_RWF",
+                            "KES_TO_GMD",
+                            "KES_TO_XOF",
+                            "UGX_TO_GHS",
+                            "UGX_TO_NGN",
+                            "UGX_TO_KES",
+                            "UGX_TO_XAF",
+                            "UGX_TO_RWF",
+                            "UGX_TO_GMD",
+                            "UGX_TO_XOF"
                           ],
                           "type": "string"
                         },
@@ -9716,7 +10224,33 @@
                         "direction": {
                           "enum": [
                             "NGN_TO_GHS",
-                            "GHS_TO_NGN"
+                            "GHS_TO_NGN",
+                            "GHS_TO_KES",
+                            "GHS_TO_UGX",
+                            "GHS_TO_XAF",
+                            "GHS_TO_RWF",
+                            "GHS_TO_GMD",
+                            "GHS_TO_XOF",
+                            "NGN_TO_KES",
+                            "NGN_TO_UGX",
+                            "NGN_TO_XAF",
+                            "NGN_TO_RWF",
+                            "NGN_TO_GMD",
+                            "NGN_TO_XOF",
+                            "KES_TO_GHS",
+                            "KES_TO_NGN",
+                            "KES_TO_UGX",
+                            "KES_TO_XAF",
+                            "KES_TO_RWF",
+                            "KES_TO_GMD",
+                            "KES_TO_XOF",
+                            "UGX_TO_GHS",
+                            "UGX_TO_NGN",
+                            "UGX_TO_KES",
+                            "UGX_TO_XAF",
+                            "UGX_TO_RWF",
+                            "UGX_TO_GMD",
+                            "UGX_TO_XOF"
                           ],
                           "type": "string"
                         },
@@ -9724,6 +10258,9 @@
                           "format": "date-time",
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                           "type": "string"
+                        },
+                        "fee": {
+                          "$ref": "#/components/schemas/Money"
                         },
                         "pay": {
                           "$ref": "#/components/schemas/Money"
@@ -9932,7 +10469,33 @@
                         "direction": {
                           "enum": [
                             "NGN_TO_GHS",
-                            "GHS_TO_NGN"
+                            "GHS_TO_NGN",
+                            "GHS_TO_KES",
+                            "GHS_TO_UGX",
+                            "GHS_TO_XAF",
+                            "GHS_TO_RWF",
+                            "GHS_TO_GMD",
+                            "GHS_TO_XOF",
+                            "NGN_TO_KES",
+                            "NGN_TO_UGX",
+                            "NGN_TO_XAF",
+                            "NGN_TO_RWF",
+                            "NGN_TO_GMD",
+                            "NGN_TO_XOF",
+                            "KES_TO_GHS",
+                            "KES_TO_NGN",
+                            "KES_TO_UGX",
+                            "KES_TO_XAF",
+                            "KES_TO_RWF",
+                            "KES_TO_GMD",
+                            "KES_TO_XOF",
+                            "UGX_TO_GHS",
+                            "UGX_TO_NGN",
+                            "UGX_TO_KES",
+                            "UGX_TO_XAF",
+                            "UGX_TO_RWF",
+                            "UGX_TO_GMD",
+                            "UGX_TO_XOF"
                           ],
                           "type": "string"
                         },
@@ -10181,7 +10744,33 @@
                         "direction": {
                           "enum": [
                             "NGN_TO_GHS",
-                            "GHS_TO_NGN"
+                            "GHS_TO_NGN",
+                            "GHS_TO_KES",
+                            "GHS_TO_UGX",
+                            "GHS_TO_XAF",
+                            "GHS_TO_RWF",
+                            "GHS_TO_GMD",
+                            "GHS_TO_XOF",
+                            "NGN_TO_KES",
+                            "NGN_TO_UGX",
+                            "NGN_TO_XAF",
+                            "NGN_TO_RWF",
+                            "NGN_TO_GMD",
+                            "NGN_TO_XOF",
+                            "KES_TO_GHS",
+                            "KES_TO_NGN",
+                            "KES_TO_UGX",
+                            "KES_TO_XAF",
+                            "KES_TO_RWF",
+                            "KES_TO_GMD",
+                            "KES_TO_XOF",
+                            "UGX_TO_GHS",
+                            "UGX_TO_NGN",
+                            "UGX_TO_KES",
+                            "UGX_TO_XAF",
+                            "UGX_TO_RWF",
+                            "UGX_TO_GMD",
+                            "UGX_TO_XOF"
                           ],
                           "type": "string"
                         },
@@ -16609,11 +17198,16 @@
                       "EUR",
                       "GBP",
                       "GHS",
+                      "GMD",
                       "KES",
                       "NGN",
+                      "RWF",
+                      "UGX",
                       "USD",
                       "USDC",
-                      "USDT"
+                      "USDT",
+                      "XAF",
+                      "XOF"
                     ]
                   },
                   "to": {
@@ -16857,11 +17451,16 @@
                 "EUR",
                 "GBP",
                 "GHS",
+                "GMD",
                 "KES",
                 "NGN",
+                "RWF",
+                "UGX",
                 "USD",
                 "USDC",
-                "USDT"
+                "USDT",
+                "XAF",
+                "XOF"
               ]
             }
           },

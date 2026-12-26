@@ -55,6 +55,7 @@ const TAG_NAMES = [
   ["public", "Checkouts"],
   ["quotes", "Quotes and rates"],
   ["rates", "Quotes and rates"],
+  ["limits", "Quotes and rates"],
   ["buys", "Buys"],
   ["sells", "Sells"],
   ["transfers", "Fiat transfers"],

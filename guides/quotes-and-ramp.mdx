@@ -33,7 +33,9 @@ The buy range can change during the day. Read it before you show a form (no sign
 curl -s "https://api.morapay.io/api/public/ramp/limits?currency=GHS"
 ```
 
-Use `data.buy` (`minFiat`, `maxFiat`) and `data.sell` (`minToken`, `maxToken`). Other sell tokens are checked on the USDC they convert to. Your business may have its own range. A quote outside the live range is refused with `amount_out_of_range` and the range in `message`.
+Use `data.buy` (`minFiat`, `maxFiat`) and `data.sell` (`minToken`, `maxToken`). Other sell tokens are checked on the USDC they convert to.
+
+With your API key, **`GET /v2/limits`** returns every currency you can use right now, with your business's own ranges: `buy`, `sell` and `transfer`, each with `min`, `max` and `unit`. Filter with `?currency=GHS` or `?direction=buy|sell|transfer`. A currency that is not available is left out. Your business may have its own range. A quote outside the live range is refused with `amount_out_of_range` and the range in `message`.
 
 Fees are included in the quoted `receive.amount`; there is no separate fee line.
 
