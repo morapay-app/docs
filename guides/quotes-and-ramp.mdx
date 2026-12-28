@@ -291,7 +291,7 @@ curl -s "https://api.morapay.io/v2/rates?direction=buy&pay_currency=GHS&receive_
 
 ## Webhooks
 
-LIVE ramp orders send `ramp.created` and `ramp.status_updated`, plus `ramp.payment_received`, `ramp.completed`, and one of `ramp.failed`, `ramp.cancelled`, `ramp.expired` or `ramp.refunded`. Subscribe in the dashboard (Developers > Webhooks) with webhook version `v2`: `data` is then the same body as `GET /v2/buys/{reference}` or `GET /v2/sells/{reference}`, including `payment.bank_deposit` for bank buys. See [Webhooks](/developer-tools/webhooks#ramp-events).
+LIVE ramp orders send `ramp.created` and `ramp.status_updated`, plus `ramp.payment_received`, `ramp.completed`, and one of `ramp.failed`, `ramp.cancelled`, `ramp.expired` or `ramp.refunded`. Subscribe in the dashboard (Developers > Webhooks) with webhook version `v2`: `data` is then the same body as `GET /v2/buys/{reference}` or `GET /v2/sells/{reference}`, including `payment.bank_deposit` for bank buys. See [Webhooks](/developer-tools/webhooks#ramp-events). If a mobile money buy fails before payment, support may re-create it as a new order; you get `ramp.retried` (opt-in) naming the old and new references, then the new order's own events.
 
 ## Testing sells
 
