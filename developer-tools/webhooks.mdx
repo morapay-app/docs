@@ -180,6 +180,8 @@ LIVE buys and sells send:
 | `ramp.expired` | No payment or deposit arrived in time. |
 | `ramp.refunded` | The customer's payment or deposit was returned. |
 
+`ramp.retried` (opt-in: tick it in Developers > Webhooks): Morapay support re-created a failed, unpaid mobile money buy as a new order. `data` is `{ "original_reference", "new_reference", "reason": "admin_retry", "retried_at" }`. The new order then sends its own `ramp.created` and later events; link the two by reference.
+
 An order that ends without completing sends one of `ramp.failed`, `ramp.cancelled`, `ramp.expired` or `ramp.refunded`. A late payment can still follow with `ramp.payment_received` and `ramp.completed`.
 
 Every `ramp.*` event carries the order. On a `v2` endpoint, `data` is the order as `GET /v2/buys/{reference}` returns it. NGN bank buy:
