@@ -17,7 +17,7 @@ Quote with **`POST /v2/quotes`**, then execute with **`POST /v2/buys`** or **`PO
 - **Signed quotes.** `POST /v2/quotes` must carry `Morapay-Key`, `Morapay-Timestamp` and `Morapay-Signature` ([Signing requests](/getting-started/authentication#signing-requests)). Unsigned calls get `401` `auth.unauthorized` "Sign this request with your API key." The quote belongs to your business; another business's buy or sell cannot use it (`403` `auth.forbidden`).
 - **LIVE verification.** LIVE buys and sells need at least one business owner with completed identity verification (KYC). KYB is optional and raises limits. Otherwise: `403` [`account.verification_required`](/errors/error-codes#account-and-verification).
 - **Rails.** `rail` is `momo` (GHS mobile money; `mobile_money` also accepted) or `bank` (GHS or NGN bank). `country` is `GH` or `NG`; omitted, it follows the currency.
-- **LIVE only.** Buys and sells need a LIVE key. TEST keys can quote; a TEST buy or sell gets `403` `auth.forbidden` with issue `live_only`.
+- **LIVE for buys.** Buys need a LIVE key; a TEST buy gets `403` `auth.forbidden` with issue `live_only`. TEST keys can quote, and can create sells in the sandbox ([Testing sells](#testing-sells)).
 
 ## Limits
 
@@ -292,3 +292,33 @@ curl -s "https://api.morapay.io/v2/rates?direction=buy&pay_currency=GHS&receive_
 ## Webhooks
 
 LIVE ramp orders send `ramp.created` and `ramp.status_updated`, plus `ramp.payment_received`, `ramp.completed`, and one of `ramp.failed`, `ramp.cancelled`, `ramp.expired` or `ramp.refunded`. Subscribe in the dashboard (Developers > Webhooks) with webhook version `v2`: `data` is then the same body as `GET /v2/buys/{reference}` or `GET /v2/sells/{reference}`, including `payment.bank_deposit` for bank buys. See [Webhooks](/developer-tools/webhooks#ramp-events).
+
+## Testing sells
+
+TEST keys create sells in a sandbox. Nothing is sent, swapped or paid out.
+
+- `POST /v2/sells` with a TEST key returns `environment: "TEST"`, a reference starting `test_sell_`, and a deposit address starting `test_`. That address is not valid on any chain. Do not send funds.
+- Move the order with `POST /v2/sells/{reference}/simulate`, body `{ "event": "..." }`:
+
+| Event | When | Webhooks |
+|---|---|---|
+| `deposit_received` | Awaiting deposit | `ramp.status_updated`, `ramp.payment_received` |
+| `payout_completed` | After `deposit_received` | `ramp.status_updated`, `ramp.completed` |
+| `payout_failed` | After `deposit_received` | `ramp.status_updated`, `ramp.failed` |
+| `expired` | Awaiting deposit | `ramp.status_updated`, `ramp.expired` |
+
+  An event out of order returns `409`. A LIVE key gets `403` `auth.forbidden` with issue `test_only`.
+- TEST webhooks go to your TEST endpoints only and carry `livemode: false`.
+- `POST /v2/sells/{reference}/cancel` cancels a TEST sell. TEST and LIVE orders never see each other.
+
+### Sandbox payout accounts
+
+| Rail | Number | Result |
+|---|---|---|
+| GHS mobile money | `0244111222` | Name `Ama Mensah` |
+| GHS mobile money | `0244111333` | Name lookup fails |
+| NGN bank (any code) | `2000111001` | Name `Chidi Okafor`; another `account_name` is refused |
+| NGN bank | `2000111002` | Account not found |
+
+Any other well-formed number is accepted.
+
